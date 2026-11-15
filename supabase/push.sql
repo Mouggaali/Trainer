@@ -34,10 +34,10 @@ create policy "own timer: update" on public.rest_timers for update using (auth.u
 create policy "own timer: delete" on public.rest_timers for delete using (auth.uid() = user_id);
 create index if not exists rest_timers_fire_at on public.rest_timers (fire_at);
 
--- Every 5 seconds: only when a timer is due, call the Edge Function (URL + secret come from Vault).
+-- Every second: only when a timer is due, call the Edge Function (URL + secret come from Vault).
 select cron.schedule(
   'trainer-rest-push',
-  '5 seconds',
+  '1 seconds',
   $$
   select net.http_post(
     url     := (select decrypted_secret from vault.decrypted_secrets where name = 'rest_push_url'),

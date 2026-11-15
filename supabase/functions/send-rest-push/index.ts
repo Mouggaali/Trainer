@@ -1,5 +1,5 @@
 // Supabase Edge Function: sends a Web Push for every rest timer that is due.
-// Called every 5 s by pg_cron (see supabase/push.sql) with the x-cron-secret header — not by browsers.
+// Called every second by pg_cron (see supabase/push.sql) with the x-cron-secret header — not by browsers.
 // Deploy: npx supabase functions deploy send-rest-push --project-ref <ref> --no-verify-jwt
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';

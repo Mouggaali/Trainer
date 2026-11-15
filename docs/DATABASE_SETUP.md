@@ -81,7 +81,7 @@ Daarna op je iPhone: open de link in Safari → Deel → **Zet op beginscherm**.
 
 ## Pushmeldingen bij einde rust (okt 2026)
 Architectuur: app schrijft de lopende rust naar `public.rest_timers` (één rij per gebruiker, RLS) →
-pg_cron (elke 5 s) roept alleen bij een verlopen timer de Edge Function `send-rest-push` aan (URL + geheim uit
+pg_cron (elke seconde; de app plant de push 3 s vóór het einde van de rust, `PUSH_LEAD_MS` in js/push.js) roept alleen bij een verlopen timer de Edge Function `send-rest-push` aan (URL + geheim uit
 Vault) → die stuurt Web Push (VAPID) naar `public.push_subscriptions` → `sw.js` toont de melding.
 Is de app zichtbaar aan het eind van de rust, dan annuleert de app de melding 3 s vooraf (geen dubbele melding).
 

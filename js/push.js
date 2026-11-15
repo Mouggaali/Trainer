@@ -66,14 +66,19 @@ function run(fn) {
   Promise.resolve(fn(sb, user.id)).then((r) => { if (r?.error) console.warn('rest push', r.error); }).catch((e) => console.warn('rest push', e));
 }
 
+// The push is planned a little early: pg_cron checks every second, then the Edge Function and Apple's push service
+// take ~1–3 s, so the notification lands about when the rest ends.
+export const PUSH_LEAD_MS = 3000;
+const fireAt = (endsAt) => new Date(endsAt - PUSH_LEAD_MS).toISOString();
+
 export function scheduleRestPush(endsAt, title, body) {
   run((sb, uid) => sb.from('rest_timers').upsert({
-    user_id: uid, fire_at: new Date(endsAt).toISOString(), title, body, updated_at: new Date().toISOString(),
+    user_id: uid, fire_at: fireAt(endsAt), title, body, updated_at: new Date().toISOString(),
   }));
 }
 
 export function moveRestPush(endsAt) {
-  run((sb, uid) => sb.from('rest_timers').update({ fire_at: new Date(endsAt).toISOString() }).eq('user_id', uid));
+  run((sb, uid) => sb.from('rest_timers').update({ fire_at: fireAt(endsAt) }).eq('user_id', uid));
 }
 
 export function cancelRestPush() {

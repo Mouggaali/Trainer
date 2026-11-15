@@ -2,8 +2,8 @@ import { getState, update, subscribe } from './store.js';
 import { actions, on, setRerender, icon, esc, fmtClock, fmtElapsed, fmtNum, toast, closeSheet } from './ui.js';
 import { playRestSound } from './sound.js';
 import { renderHome, renderTemplateEditor } from './views/templates.js';
-import { renderActive, nextSet } from './views/active.js';
-import { cancelRestPush } from './push.js';
+import { renderActive, nextSet, restPushText } from './views/active.js';
+import { cancelRestPush, scheduleRestPush, PUSH_LEAD_MS } from './push.js';
 import { renderHistory, renderWorkoutDetail } from './views/history.js';
 import { renderProfile, renderSettings, mountSettings } from './views/profile.js';
 import { renderExercises, mountExercises, renderExerciseDetail } from './views/exercises.js';
@@ -142,7 +142,8 @@ function tick() {
   if (!r) return;
   const left = (r.endsAt - now) / 1000;
   // App is visible at the end of the rest (screen on): cancel the lock-screen push to avoid a double alert.
-  if (left <= 3 && !document.hidden && !r.pushCancelled) {
+  // (before the push is sent: it fires PUSH_LEAD_MS early, cancelling takes a moment too)
+  if (left <= PUSH_LEAD_MS / 1000 + 3 && !document.hidden && !r.pushCancelled) {
     r.pushCancelled = true;
     cancelRestPush();
   }
@@ -190,7 +191,20 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet
 document.addEventListener('submit', (e) => e.preventDefault());
 
 window.addEventListener('hashchange', () => { closeSheet(); view.scrollTop = 0; render(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); syncWakeLock(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) tick();
+  else {
+    // Screen locked after the lock-screen push was cancelled (last seconds of the rest): plan it again.
+    const a = getState().active;
+    const r = a?.rest;
+    if (r?.pushCancelled && r.endsAt > Date.now()) {
+      r.pushCancelled = false;
+      const t = restPushText(a, r.ex);
+      scheduleRestPush(r.endsAt, t.title, t.body);
+    }
+  }
+  syncWakeLock();
+});
 
 // iOS home-screen bug: the app window can be one status bar shorter than the screen; the home indicator then
 // sits outside the app and the tabbar needs no extra bottom padding (see html.ios-short in styles.css).
