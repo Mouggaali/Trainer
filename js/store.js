@@ -16,7 +16,7 @@ function seedTemplates() {
     id: uid(), name, updatedAt: Date.now(),
     exercises: items.map(([exerciseId, sets, restSec]) => ({ exerciseId, sets, restSec })),
   });
-  // Taken from the user's Strong templates (see docs/USER_PROFILE.md).
+  // Taken from the user's original workout templates (see docs/USER_PROFILE.md).
   return [
     t('Maandag', [
       ['squat-machine', S(4, 10, [20, 21.25, 21.25, 21.25]), 150],

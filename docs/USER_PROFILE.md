@@ -2,10 +2,10 @@
 
 - Doel: **meer spiermassa** (hypertrofie).
 - Taal: Nederlands. Gebruikt de app op een **iPhone**; test op een Windows-laptop.
-- Komt van **Strong** (39 workouts gelogd daar, ~2–3 trainingen per week sinds eind aug 2026).
-- Weekdoel in Strong: **3 trainingen per week**.
+- Komt van een andere trainingsapp (39 workouts gelogd daar, ~2–3 trainingen per week sinds eind aug 2026).
+- Weekdoel daar: **3 trainingen per week**.
 
-## Huidig schema (uit Strong-screenshots, okt 2026)
+## Huidig schema (uit screenshots van de vorige app, okt 2026)
 Volledig-lichaam, 3× per week. Templates zijn als startdata in de app gezet (`seedTemplates()` in `store.js`).
 
 **Maandag**

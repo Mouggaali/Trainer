@@ -1,15 +1,14 @@
 # Trainer — persoonlijke krachttrainings-app
 
-Mobiele web-app (PWA) om trainingen bij te houden en spiermassa op te bouwen. Geïnspireerd op
-[Strong](https://www.strong.app/), maar persoonlijker en slimmer: de app doet gewichtsadvies per set
-voor de volgende sessie. Claude fungeert in dit project ook als **persoonlijke trainer** van de gebruiker.
+Mobiele web-app (PWA) om trainingen bij te houden en spiermassa op te bouwen, persoonlijk en
+slim: de app doet gewichtsadvies per set voor de volgende sessie. Claude fungeert in dit project ook als **persoonlijke trainer** van de gebruiker.
 
 ## Rol van Claude
 - Bouw en onderhoud de app (code, design, data).
 - Denk mee als trainer gericht op **hypertrofie** (spiermassa): progressieve overbelasting, voldoende
   volume, realistische gewichtsstappen. Zie [docs/TRAINING_PRINCIPLES.md](docs/TRAINING_PRINCIPLES.md).
 - Communiceer in het **Nederlands**. UI-teksten zijn Nederlands; oefeningnamen blijven Engels
-  (zoals in Strong, bv. "Bench Press (Barbell)").
+  (bv. "Bench Press (Barbell)").
 
 ## Context-documenten (lees deze eerst bij nieuw werk)
 | Bestand | Inhoud |

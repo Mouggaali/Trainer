@@ -10,7 +10,7 @@
 ## Volgende
 1. ~~Cloud-sync met Supabase~~ — gebouwd (js/sync.js).
 2. ~~Hosting~~ — GitHub Pages via Actions; dashboard-stappen in DATABASE_SETUP.md.
-3. Strong-data importeren (Strong → Settings → Export Data levert een CSV).
+3. Data uit een andere trainingsapp importeren (CSV-export).
 4. ~~RPE/RIR per set + advies daarop afstemmen~~ — gebouwd, plus rep-bereik (double progression).
 5. ~~Volume per spiergroep per week~~ — gebouwd: kaart "Sets per spiergroep" op de Team-tab (`js/volume.js`).
 6. Superset-ondersteuning. ~~Notities per oefening~~ — gebouwd.

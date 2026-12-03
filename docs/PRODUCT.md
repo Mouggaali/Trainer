@@ -1,7 +1,7 @@
 # Product — wat de gebruiker wil
 
-Bron: eerste briefing van de gebruiker (24 okt 2026) + 4 screenshots van Strong (Profile/Dashboard,
-Start Workout/Templates, template-preview "Maandag", actieve training).
+Bron: eerste briefing van de gebruiker (24 okt 2026) + 4 screenshots van zijn vorige trainingsapp
+(profiel/dashboard, templates, template-preview "Maandag", actieve training).
 
 ## Kernwensen
 1. **Templates** voor de trainingen van de week (bv. Maandag / Woensdag / Vrijdag).
@@ -16,11 +16,11 @@ Start Workout/Templates, template-preview "Maandag", actieve training).
    rechts** apart).
 8. **Data blijft bewaard** bij opnieuw openen.
 9. **Telefoonvriendelijk** (primair gebruik op iPhone), testen kan op laptop via een link.
-10. Strong als inspiratie, "maar dan beter en passend bij mij".
+10. "Beter en passend bij mij" dan een standaard trainingsapp.
 
-## Wat we beter doen dan Strong
+## Wat deze app extra doet
 - Gewichtsadvies per oefening met uitleg (↑ verhogen / = vasthouden / ↓ deload), automatisch ingevuld.
-- Gratis charts (bij Strong PRO): e1RM-, max-gewicht- en volumeprogressie per oefening.
+- Gratis charts: e1RM-, max-gewicht- en volumeprogressie per oefening.
 - "Volgende training"-suggestie (template die het langst geleden is).
 - Weekstrip op het startscherm (welke dagen getraind, doel per week, streak).
 - Lichaamsmaten links/rechts met verschil t.o.v. vorige meting.
