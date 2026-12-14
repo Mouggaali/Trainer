@@ -1,10 +1,10 @@
 import { getState, update, uid, getExercise, exerciseSessions } from '../store.js';
-import { esc, on, go, icon, fmtNum, fmtElapsed, fmtDate, fmtDuration, fmtVolume, choose, sheetPromise, toast, num, unlockAudio, setLabel, xpPop, sfx, dialogSequence } from '../ui.js';
-import { setXpPreview, workoutGains, XP } from '../game/xp.js';
+import { esc, on, go, icon, fmtNum, fmtElapsed, fmtDate, fmtDuration, fmtVolume, choose, sheetPromise, toast, num, unlockAudio, setLabel, xpPop, sfx, dialogSequence, rerender } from '../ui.js';
+import { setXpPreview, workoutGains, computeTeam, XP } from '../game/xp.js';
 import { newBadges, badgeSvg } from '../game/badges.js';
 import { monsterSprite, monsterName } from '../game/monsters.js';
 import { expBar, pct } from './team.js';
-import { recommend } from '../progression.js';
+import { recommend, incrementFor } from '../progression.js';
 import { bestE1rm, workoutVolume, workoutSetCount, workoutPrs } from '../stats.js';
 import { pickExercise, plannedSetsFor, repRangeFor, exerciseNote, editNote } from './exercises.js';
 import { pickRest, restLabel } from './templates.js';
@@ -75,6 +75,7 @@ export async function startWorkout(templateId) {
     rest: null,
     exercises: t ? t.exercises.map((te) => buildExercise(te.exerciseId, te.sets, te.restSec, te.repRange)) : [],
   };
+  pick = null; say = null; rirAsk = null;
   update((st) => { st.active = active; });
   go('#/active');
 }
@@ -105,50 +106,121 @@ function rirRow(we, ei, si) {
   </div>`;
 }
 
+// ---------- Battle-style workout screen: one exercise at a time ----------
+// UI-only state (not stored): which set is selected and the trainer's last line.
+let pick = null; // { ex, set } chosen by tapping a set square; null = first open set
+let say = null; // { ex, html } trainer line after a checked set
+
+/** Index of the exercise on screen (stored in active.cur so it survives a reload). */
+export function currentIndex(a) {
+  if (!a.exercises.length) return 0;
+  const c = a.cur;
+  if (Number.isInteger(c) && c >= 0 && c < a.exercises.length) return c;
+  const open = a.exercises.findIndex((e) => e.sets.some((x) => !x.done));
+  return open >= 0 ? open : 0;
+}
+
+function selectedSet(we, ei) {
+  if (pick && pick.ex === ei && we.sets[pick.set]) return pick.set;
+  const open = we.sets.findIndex((x) => !x.done);
+  return open >= 0 ? open : we.sets.length - 1;
+}
+
+const loadTxt = (s) => (s.kg ? `${fmtNum(s.kg)} kg × ${s.reps ?? 0}` : `${s.reps ?? 0} reps`);
+
+function battlePanel(we, a) {
+  const ex = getExercise(we.exerciseId);
+  const t = computeTeam().team.find((x) => x.muscle === ex.muscle);
+  if (!t) {
+    return `<div class="battle"><div class="battle-info"><div class="battle-name">${esc(ex.muscle || 'Overig')}</div>
+      <div class="muted small">Deze oefening hoort bij geen monster. Je verdient er geen EXP. mee.</div></div></div>`;
+  }
+  const nicks = getState().profile.monsterNames || {};
+  const sets = a.exercises.filter((e) => getExercise(e.exerciseId).muscle === ex.muscle)
+    .reduce((n, e) => n + e.sets.filter((x) => x.done && !x.warmup).length, 0);
+  return `
+    <div class="battle">
+      <div class="battle-info">
+        <div class="row-between"><span class="battle-name">${esc(monsterName(t.muscle, t.form, nicks))}</span><span class="battle-lv">Lv${t.level}</span></div>
+        <div class="battle-exp"><span class="exp-label">EXP</span>${expBar(t.into, t.needed)}</div>
+        <div class="muted small">${esc(t.muscle)} · +${sets * XP.set} EXP. deze training</div>
+      </div>
+      <div class="battle-mon"><span class="battle-ground"></span>${monsterSprite(t.muscle, t.form, 72, 'sprite')}</div>
+    </div>`;
+}
+
 function exerciseCard(we, ei, a) {
   const ex = getExercise(we.exerciseId);
   const last = exerciseSessions(we.exerciseId).find((x) => x.workoutId !== a.id);
   const r = we.rec;
   const ui = REC_UI[r?.type] || REC_UI.new;
-  const first = r?.sets.filter((x) => !x.warmup).reduce((a, x) => (!a || (x.kg || 0) > (a.kg || 0) ? x : a), null);
-  const summary = first ? (first.kg ? `${fmtNum(first.kg)} kg × ${first.reps ?? '?'}` : first.reps ? `${first.reps} reps` : '') : '';
-  const banner = r ? `
-    <div class="rec rec-${ui.cls}">
-      <div class="rec-icon">${icon(ui.icon)}</div>
-      <div class="rec-body"><div class="rec-title">${esc(r.title)}${summary ? ` · ${summary}` : ''}</div>
-      <div class="rec-text">${r.range ? `<b class="rec-range">Bereik ${r.range.min}–${r.range.max}</b> ` : ''}${esc(r.message)}</div></div>
-      ${r.type !== 'new' && !recApplied(we) ? `<button class="btn btn-soft btn-sm" data-action="wo-apply-rec" data-ex="${ei}">Toepassen</button>` : ''}
-    </div>` : '';
-
-  const rows = we.sets.map((st, si) => {
-    const prev = last?.sets[si];
-    const prevTxt = prev ? (prev.kg ? `${fmtNum(prev.kg)} kg × ${prev.reps ?? 0}` : `${prev.reps ?? 0} reps`) : '—';
-    return `
-      <div class="set-row ${st.done ? 'done' : ''} ${st.warmup ? 'warmup' : ''}">
-        <button class="set-num" data-action="wo-set-menu" data-ex="${ei}" data-set="${si}">${setLabel(we.sets, si)}</button>
-        <div class="set-prev">${prevTxt}</div>
-        <input class="set-input" inputmode="decimal" enterkeyhint="next" data-input="wo-set" data-live data-field="kg" data-ex="${ei}" data-set="${si}" value="${fmtNum(st.kg)}" placeholder="${prev?.kg ? fmtNum(prev.kg) : '–'}">
-        <input class="set-input" inputmode="numeric" enterkeyhint="done" data-input="wo-set" data-live data-field="reps" data-ex="${ei}" data-set="${si}" value="${st.reps ?? ''}" placeholder="${prev?.reps ?? st.target?.reps ?? '–'}">
-        <button class="set-check" data-action="wo-check" data-ex="${ei}" data-set="${si}" aria-label="Set afvinken">${icon('check')}${st.done && st.rir != null ? `<i class="rir-badge">${RIR_LABEL(st.rir)}</i>` : ''}</button>
-      </div>${rirAsk && rirAsk.ex === ei && rirAsk.set === si && st.done ? rirRow(we, ei, si) : ''}`;
-  }).join('');
+  const first = r?.sets.filter((x) => !x.warmup).reduce((acc, x) => (!acc || (x.kg || 0) > (acc.kg || 0) ? x : acc), null);
+  const summary = first ? (first.kg ? `${fmtNum(first.kg)} × ${first.reps ?? '?'}` : first.reps ? `${first.reps} reps` : '') : '';
+  const si = selectedSet(we, ei);
+  const st = we.sets[si];
+  const allDone = we.sets.length > 0 && we.sets.every((x) => x.done);
   const note = exerciseNote(we.exerciseId);
+  const working = we.sets.filter((x) => !x.warmup);
+  const label = st ? (st.warmup ? 'Warming-up' : `Set ${working.indexOf(st) + 1}`) : '';
+
+  const pips = we.sets.map((x, i) => `
+    <button class="pip ${x.done ? 'done' : ''} ${x.warmup ? 'warm' : ''} ${i === si ? 'sel' : ''}" data-action="wo-pick" data-ex="${ei}" data-set="${i}"
+      aria-label="${x.warmup ? 'Warming-up' : `Set ${working.indexOf(x) + 1}`}${x.done ? ' (gedaan)' : ''}">${x.warmup ? 'W' : x.done && x.rir != null ? RIR_LABEL(x.rir) : ''}</button>`).join('');
+
+  const prevLine = last ? last.sets.filter((x) => x.done).map(loadTxt).join(' · ') : 'Nog niet eerder gedaan';
+
+  const stepper = (field, lbl) => {
+    const prev = last?.sets[si];
+    const ph = field === 'kg' ? (prev?.kg ? fmtNum(prev.kg) : '–') : (prev?.reps ?? st.target?.reps ?? '–');
+    const val = field === 'kg' ? fmtNum(st.kg) : (st.reps ?? '');
+    return `<div class="step-row">
+      <span class="step-label">${lbl}</span>
+      <button class="step-btn" data-action="wo-step" data-field="${field}" data-d="-1" data-ex="${ei}" data-set="${si}" aria-label="Minder ${lbl}">−</button>
+      <input class="set-input step-input" inputmode="${field === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" data-input="wo-set" data-live
+        data-field="${field}" data-ex="${ei}" data-set="${si}" value="${val}" placeholder="${ph}" aria-label="${lbl}">
+      <button class="step-btn" data-action="wo-step" data-field="${field}" data-d="1" data-ex="${ei}" data-set="${si}" aria-label="Meer ${lbl}">+</button>
+    </div>`;
+  };
+
+  let main;
+  if (!st) {
+    main = `<button class="btn btn-primary btn-block btn-lg" data-action="wo-add-set" data-ex="${ei}">${icon('plus')} Set toevoegen</button>`;
+  } else if (!st.done) {
+    main = `<button class="btn btn-primary btn-block btn-lg battle-go" data-action="wo-check" data-ex="${ei}" data-set="${si}">${esc(label)} klaar</button>`;
+  } else if (allDone) {
+    const nextOpen = a.exercises.findIndex((e, i) => i !== ei && e.sets.some((x) => !x.done));
+    main = nextOpen >= 0
+      ? `<button class="btn btn-primary btn-block btn-lg battle-go" data-action="wo-go" data-i="${nextOpen}">Volgende oefening ▶</button>`
+      : `<button class="btn btn-green btn-block btn-lg battle-go" data-action="wo-finish">Training afronden</button>`;
+  } else {
+    main = `<button class="btn btn-secondary btn-block btn-lg battle-go" data-action="wo-check" data-ex="${ei}" data-set="${si}">${esc(label)}: afvinken ongedaan</button>`;
+  }
+
+  const line = say && say.ex === ei ? say.html
+    : r ? `${r.range ? `<b>Bereik ${r.range.min}–${r.range.max}.</b> ` : ''}${esc(r.message)}` : 'Vul je gewicht en reps in en vink de set af.';
 
   return `
-    <section class="card ex-card">
+    <section class="card ex-card battle-card" data-swipe>
       <div class="ex-head">
         <button class="ex-name ex-link" data-action="go" data-href="#/exercise/${esc(we.exerciseId)}">${esc(ex.name)}</button>
         <button class="chip chip-btn" data-action="wo-rest" data-ex="${ei}">${icon('timer')} ${restLabel(we.restSec)}</button>
         <button class="icon-btn icon-btn-sm" data-action="wo-ex-menu" data-ex="${ei}" aria-label="Opties">${icon('more')}</button>
       </div>
       ${note ? `<button class="ex-note" data-action="wo-note" data-ex="${ei}">${icon('edit')}<span>${esc(note)}</span></button>` : ''}
-      ${banner}
-      <div class="set-table">
-        <div class="set-row set-head"><span>Set</span><span>Vorige</span><span>kg</span><span>Reps</span><span>${icon('check')}</span></div>
-        ${rows}
+      <div class="battle-row">
+        ${r ? `<span class="rec-pill rec-pill-${ui.cls} rec-chip">${icon(ui.icon)}${esc(r.title)}${summary ? ` · ${summary}` : ''}</span>` : '<span></span>'}
       </div>
-      <button class="btn btn-ghost btn-block btn-sm" data-action="wo-add-set" data-ex="${ei}">${icon('plus')} Set toevoegen (${restLabel(we.restSec)})</button>
-    </section>`;
+      <div class="pip-row">
+        <div class="pips">${pips}<button class="pip pip-add" data-action="wo-add-set" data-ex="${ei}" aria-label="Set toevoegen">+</button></div>
+        ${st ? `<button class="link-btn set-opts" data-action="wo-set-menu" data-ex="${ei}" data-set="${si}">Set-opties</button>` : ''}
+      </div>
+      <div class="prev-line">Vorige keer: ${esc(prevLine)}</div>
+      ${r && r.type !== 'new' && !recApplied(we) ? `<button class="link-btn" data-action="wo-apply-rec" data-ex="${ei}">Advies invullen voor alle sets ${icon('chevronRight')}</button>` : ''}
+      ${st ? `${stepper('kg', 'kg')}${stepper('reps', 'reps')}` : ''}
+      ${main}
+      ${rirAsk && rirAsk.ex === ei && we.sets[rirAsk.set]?.done ? rirRow(we, ei, rirAsk.set) : ''}
+    </section>
+    <div class="dialog-box battle-say">${line}<i class="dialog-next"></i></div>`;
 }
 
 export function renderActive() {
@@ -159,6 +231,15 @@ export function renderActive() {
   }
   const all = a.exercises.flatMap((e) => e.sets);
   const done = all.filter((x) => x.done).length;
+  const ci = currentIndex(a);
+  const we = a.exercises[ci];
+  const n = a.exercises.length;
+  const overview = a.exercises.map((e, i) => {
+    const d = e.sets.filter((x) => x.done).length;
+    return `<button class="list-item ${i === ci ? 'is-cur' : ''}" data-action="wo-go" data-i="${i}">
+      <div class="li-main"><div class="li-title">${esc(getExercise(e.exerciseId).name)}</div></div>
+      <span class="goal-chip ${d === e.sets.length && d ? 'is-done' : ''}">${d}/${e.sets.length}</span></button>`;
+  }).join('');
   return `
     <header class="wo-top">
       <div class="wo-top-left">
@@ -170,13 +251,65 @@ export function renderActive() {
     </header>
     <div class="wo-progress"><i style="width:${all.length ? (done / all.length) * 100 : 0}%"></i></div>
     <input class="title-input" data-input="wo-name" data-live value="${esc(a.name)}">
-    <div class="muted small wo-date">${icon('calendar')} ${fmtDate(a.startedAt, { weekday: 'long', day: 'numeric', month: 'long' })} · ${done}/${all.length} sets</div>
-    ${a.exercises.map((we, ei) => exerciseCard(we, ei, a)).join('')}
+    ${n ? `<div class="ex-nav">
+      <button class="icon-btn icon-btn-sm" data-action="wo-go" data-i="${ci - 1}" ${ci ? '' : 'disabled'} aria-label="Vorige oefening">${icon('chevronLeft')}</button>
+      <span class="ex-nav-mid">Oefening ${ci + 1}/${n} <small>· ${done}/${all.length} sets</small></span>
+      <button class="icon-btn icon-btn-sm" data-action="wo-go" data-i="${ci + 1}" ${ci < n - 1 ? '' : 'disabled'} aria-label="Volgende oefening">${icon('chevronRight')}</button>
+    </div>
+    ${battlePanel(we, a)}
+    ${exerciseCard(we, ci, a)}
+    <h2 class="section-title">Alle oefeningen</h2>
+    <div class="list">${overview}</div>` : '<p class="hint">Nog geen oefeningen. Voeg er een toe.</p>'}
     <button class="btn btn-soft btn-block" data-action="wo-add-ex">${icon('plus')} Oefening toevoegen</button>
     <button class="btn btn-danger-soft btn-block" data-action="wo-cancel">Training annuleren</button>`;
 }
 
+/** Swipe left/right on the exercise card to go to the next/previous exercise. */
+export function mountActive() {
+  const card = document.querySelector('[data-swipe]');
+  if (!card) return;
+  let x0 = null, y0 = 0;
+  card.addEventListener('touchstart', (e) => {
+    if (e.target.closest('input')) { x0 = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true });
+  card.addEventListener('touchend', (e) => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const a = getState().active;
+    goExercise(currentIndex(a) + (dx < 0 ? 1 : -1));
+  });
+}
+
+function goExercise(i) {
+  const a = getState().active;
+  if (!a || i < 0 || i >= a.exercises.length) return;
+  pick = null; say = null; rirAsk = null;
+  update((s) => { s.active.cur = i; });
+  document.getElementById('view').scrollTop = 0;
+}
+
 const ix = (el) => ({ ex: Number(el.dataset.ex), set: Number(el.dataset.set) });
+
+/** Trainer line after a checked set (FireRed text box under the exercise). */
+function checkLine(ei, si, xp) {
+  const a = getState().active;
+  const we = a.exercises[ei];
+  const st = we.sets[si];
+  const ex = getExercise(we.exerciseId);
+  if (st.warmup) return 'Warming-up gedaan. Nu de werksets!';
+  const t = computeTeam().team.find((x) => x.muscle === ex.muscle);
+  const name = t ? monsterName(t.muscle, t.form, getState().profile.monsterNames || {}) : null;
+  const gain = name && xp ? ` ${esc(name)} kreeg <b>${xp.capped ? '0' : xp.xp} EXP.</b>` : '';
+  const target = st.target?.reps;
+  const done = we.sets.every((x) => x.done);
+  const head = target && st.reps < target
+    ? `Net niet ${target} reps. Hou dit gewicht en probeer het de volgende set opnieuw.`
+    : `Sterk! ${esc(loadTxt(st))}.`;
+  return `${head}${gain}${done ? ' Oefening klaar!' : ''}`;
+}
 
 async function finishWorkout() {
   const a = getState().active;
@@ -204,6 +337,7 @@ async function finishWorkout() {
   const w = structuredClone(a);
   w.finishedAt = Date.now();
   delete w.rest;
+  delete w.cur;
   w.exercises = w.exercises.map(({ rec, ...e }) => ({
     ...e,
     sets: e.sets
@@ -358,17 +492,47 @@ on({
       if (navigator.vibrate) navigator.vibrate(30);
       const rest = getState().active.rest;
       if (rest) { const t = restPushText(getState().active, ex); scheduleRestPush(rest.endsAt, t.title, t.body); }
+      let p = null;
       if (!st.warmup) {
-        const p = setXpPreview(we.exerciseId);
+        p = setXpPreview(we.exerciseId);
         if (p) {
           xpPop(rect, p.capped ? 'MAX deze week' : `+${p.xp} EXP.`);
           if (p.xp && getState().settings.sound) sfx('xp');
         }
       }
+      pick = null;
+      say = { ex, html: checkLine(ex, set, p) };
+      rerender();
     } else {
       rirAsk = null;
+      pick = { ex, set };
+      say = null;
       update((s) => { const t = s.active.exercises[ex].sets[set]; t.done = false; delete t.rir; });
     }
+  },
+  'wo-pick': (el) => {
+    const { ex, set } = ix(el);
+    pick = { ex, set };
+    rerender();
+  },
+  'wo-go': (el) => goExercise(Number(el.dataset.i)),
+  'wo-step': (el) => {
+    const { ex, set } = ix(el);
+    const field = el.dataset.field;
+    const d = Number(el.dataset.d);
+    update((s) => {
+      const we = s.active.exercises[ex];
+      const t = we.sets[set];
+      if (field === 'kg') {
+        const prev = exerciseSessions(we.exerciseId).find((x) => x.workoutId !== s.active.id)?.sets[set];
+        const base = t.kg ?? t.target?.kg ?? prev?.kg ?? 0;
+        const inc = incrementFor(getExercise(we.exerciseId), base) || 2.5;
+        t.kg = Math.max(0, Math.round((base + d * inc) * 100) / 100);
+      } else {
+        const base = t.reps ?? t.target?.reps ?? 0;
+        t.reps = Math.max(0, base + d);
+      }
+    });
   },
   'wo-rir': (el) => {
     const { ex, set } = ix(el);
@@ -389,7 +553,7 @@ on({
       { label: 'Annuleren', value: '' },
     ]);
     if (v === 'warm') update((s) => { const t = s.active.exercises[ex].sets[set]; t.warmup = !t.warmup; });
-    if (v === 'del') update((s) => { s.active.exercises[ex].sets.splice(set, 1); });
+    if (v === 'del') { pick = null; rirAsk = null; update((s) => { s.active.exercises[ex].sets.splice(set, 1); }); }
   },
   'wo-add-set': (el) => {
     const ex = Number(el.dataset.ex);
@@ -427,18 +591,21 @@ on({
     ]);
     if (v === 'view') return go(`#/exercise/${we.exerciseId}`);
     if (v === 'note') return editNote(we.exerciseId);
+    if (!v) return;
+    pick = null; say = null; rirAsk = null;
     update((s) => {
       const list = s.active.exercises;
-      if (v === 'up' && i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]];
-      if (v === 'down' && i < list.length - 1) [list[i + 1], list[i]] = [list[i], list[i + 1]];
-      if (v === 'del') list.splice(i, 1);
+      if (v === 'up' && i > 0) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; s.active.cur = i - 1; }
+      if (v === 'down' && i < list.length - 1) { [list[i + 1], list[i]] = [list[i], list[i + 1]]; s.active.cur = i + 1; }
+      if (v === 'del') { list.splice(i, 1); s.active.cur = Math.min(i, list.length - 1); }
     });
   },
   'wo-add-ex': async () => {
     const id = await pickExercise();
     if (!id) return;
     const we = buildExercise(id, plannedSetsFor(id), null, repRangeFor(id));
-    update((s) => { s.active.exercises.push(we); });
+    pick = null; say = null; rirAsk = null;
+    update((s) => { s.active.exercises.push(we); s.active.cur = s.active.exercises.length - 1; });
   },
   'wo-finish': () => finishWorkout(),
   'wo-cancel': async () => {

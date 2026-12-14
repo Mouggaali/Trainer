@@ -1,6 +1,8 @@
-import { getState, update, allExercises } from '../store.js';
-import { esc, on, icon, sheetPromise, toast } from '../ui.js';
-import { computeTeam, WEEK_SET_CAP, EVOLVE_AT, XP } from '../game/xp.js';
+import { getState, update, allExercises, exerciseSessions } from '../store.js';
+import { esc, on, icon, sheetPromise, toast, fmtNum, rerender } from '../ui.js';
+import { computeTeam, WEEK_SET_CAP, EVOLVE_AT, XP, TEAM } from '../game/xp.js';
+import { recommend } from '../progression.js';
+import { plannedSetsFor, repRangeFor } from './exercises.js';
 import { MONSTERS, monsterSprite, monsterName } from '../game/monsters.js';
 import { trainedExercises } from '../stats.js';
 import { computeBadges, badgeSvg } from '../game/badges.js';
@@ -24,39 +26,78 @@ export function renderTrainerCard() {
       <div class="tc-row"><span class="tc-label">LEVEL</span><span>${trainerLevel}</span></div>
       <div class="tc-row"><span class="tc-label">EXP.</span><span>${totalXp}</span></div>
       <div class="tc-row"><span class="tc-label">TRAININGEN</span><span>${s.workouts.length}</span></div>
+      ${badgeRow()}
     </section>`;
 }
 
-/** FireRed party screen: the 6 monsters. */
+let selMuscle = TEAM[0];
+
+/** FireRed party screen: the 6 monsters. Tapping one opens its spierboek (its exercises) below. */
 export function renderTeamParty() {
   const { team } = computeTeam(getState());
+  if (!TEAM.includes(selMuscle)) selMuscle = TEAM[0];
   const slots = team.map((t) => {
     const m = MONSTERS[t.muscle];
-    return `<button class="party-slot" data-action="go" data-href="#/monster/${encodeURIComponent(t.muscle)}">
+    return `<button class="party-slot ${t.muscle === selMuscle ? 'on' : ''}" data-action="team-pick" data-m="${esc(t.muscle)}" aria-pressed="${t.muscle === selMuscle}">
       <span class="party-sprite">${monsterSprite(t.muscle, t.form, 48, 'sprite')}</span>
       <div class="party-main">
         <div class="party-name">${esc(monsterName(t.muscle, t.form, nick()))}</div>
         ${expBar(t.into, t.needed)}
-        <div class="party-sub"><span class="type-badge" style="--type:${m?.color || '#888'}">${esc(t.muscle)}</span> ${t.into}/${t.needed || '–'} EXP.</div>
+        <div class="party-sub"><span class="type-badge" style="--type:${m?.color || '#888'}">${esc(t.muscle)}</span></div>
       </div>
       <span class="party-lv">Lv${t.level}</span>
     </button>`;
   }).join('');
   return `
-    <h2 class="section-title">Team</h2>
-    <div class="party">${slots}</div>`;
+    <div class="party party-grid">${slots}</div>
+    ${spierboek(selMuscle)}`;
 }
 
-export function badgeCase() {
+const REC_CLS = { increase: 'up', reps: 'up', hold: 'hold', deload: 'down', new: 'new' };
+
+/** Spierboek: the exercises of one monster's muscle group with next-session advice (replaces the old Oefeningen tab). */
+function spierboek(muscle) {
+  const counts = new Map(trainedExercises().map((x) => [x.id, x.count]));
+  const exs = allExercises()
+    .filter((e) => e.muscle === muscle)
+    .sort((a, b) => (counts.get(b.id) || 0) - (counts.get(a.id) || 0) || a.name.localeCompare(b.name));
+  const trained = exs.filter((e) => counts.get(e.id));
+  const shown = trained.length ? trained : exs.slice(0, 5);
+  const rows = shown.map((e) => {
+    const n = counts.get(e.id);
+    let pill = '<span class="rec-pill rec-pill-new">Nieuw</span>';
+    if (n) {
+      const rec = recommend(e, exerciseSessions(e.id), plannedSetsFor(e.id), repRangeFor(e.id));
+      const top = rec.sets.filter((x) => !x.warmup).reduce((a, x) => (!a || (x.kg || 0) > (a.kg || 0) ? x : a), null);
+      const arrow = { up: '↑', hold: '=', down: '↓', new: '★' }[REC_CLS[rec.type] || 'new'];
+      const load = top?.kg ? `${fmtNum(top.kg)} × ${top.reps ?? '?'}` : top?.reps ? `${top.reps} reps` : esc(rec.title);
+      pill = `<span class="rec-pill rec-pill-${REC_CLS[rec.type] || 'new'}">${arrow} ${load}</span>`;
+    }
+    return `<button class="list-item" data-action="go" data-href="#/exercise/${esc(e.id)}">
+      <div class="li-main"><div class="li-title">${esc(e.name)}</div><div class="li-sub">${n ? `${n}× gedaan` : 'Nog niet gedaan'}</div></div>${pill}</button>`;
+  }).join('');
+  return `
+    <section class="card spierboek">
+      <div class="card-head"><h2>Spierboek · ${esc(muscle)}</h2>
+        <button class="icon-btn icon-btn-sm" data-action="go" data-href="#/monster/${encodeURIComponent(muscle)}" aria-label="Monster bekijken">${icon('chevronRight')}</button></div>
+      <div class="list list-flat">${rows || '<p class="empty">Nog geen oefeningen voor deze spiergroep.</p>'}</div>
+      <div class="btn-row">
+        <button class="btn btn-soft btn-sm" data-action="go" data-href="#/exercises">${icon('search')} Alle oefeningen</button>
+        <button class="btn btn-soft btn-sm" data-action="ex-new">${icon('plus')} Nieuwe oefening</button>
+      </div>
+    </section>`;
+}
+
+/** Badges as a row of small medals at the bottom of the trainer card; tap one for its story. */
+function badgeRow() {
   const badges = computeBadges();
   const got = badges.filter((b) => b.earned).length;
-  return `<section class="badge-case">
-    <div class="badge-case-head"><span>BADGES</span><span>${got}/${badges.length}</span></div>
-    <div class="badge-grid">${badges.map((b) => `
-      <button class="badge-slot ${b.earned ? 'on' : ''}" data-action="badge-info" data-id="${b.id}" aria-label="${esc(b.name)}-badge${b.earned ? ' (behaald)' : ''}">
-        ${badgeSvg(b.id, b.earned, 60)}
-      </button>`).join('')}</div>
-  </section>`;
+  return `<div class="tc-badges">
+    <div class="tc-row"><span class="tc-label">BADGES</span><span>${got}/${badges.length}</span></div>
+    <div class="tc-medals">${badges.map((b) => `
+      <button class="tc-medal ${b.earned ? 'on' : ''}" data-action="badge-info" data-id="${b.id}" aria-label="${esc(b.name)}-badge${b.earned ? ' (behaald)' : ''}">
+        ${badgeSvg(b.id, b.earned, 30)}</button>`).join('')}</div>
+  </div>`;
 }
 
 export function renderMonsterDetail(muscle) {
@@ -136,6 +177,7 @@ export function renderMonsterDetail(muscle) {
 }
 
 on({
+  'team-pick': (el) => { selMuscle = el.dataset.m; rerender(); },
   'badge-info': (el) => {
     const b = computeBadges().find((x) => x.id === el.dataset.id);
     if (!b) return;

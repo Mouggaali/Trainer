@@ -8,21 +8,43 @@ const PART_KEY = 'trainer.bodyPart';
 function lastPart() { try { return localStorage.getItem(PART_KEY) || 'food'; } catch { return 'food'; } }
 function rememberPart(p) { try { localStorage.setItem(PART_KEY, p); } catch { /* private mode */ } }
 
-/** Lichaam tab: Voeding or Gewicht & maten (`#/body/food`, `#/body/weight`). */
+const PARTS = { weight: 'Gewicht', measure: 'Maten', food: 'Voeding' };
+const partOf = (part) => (PARTS[part] ? part : PARTS[lastPart()] ? lastPart() : 'food');
+
+/** Lichaam tab: Gewicht, Maten or Voeding (`#/body/weight`, `#/body/measure`, `#/body/food`). */
 export function renderBodyTab(part) {
-  const p = part === 'weight' || part === 'food' ? part : lastPart();
+  const p = partOf(part);
   rememberPart(p);
   return `
     <header class="page-head"><h1>Lichaam</h1></header>
-    <div class="segmented">
-      <button class="${p === 'food' ? 'on' : ''}" data-action="go" data-href="#/body/food">Voeding</button>
-      <button class="${p === 'weight' ? 'on' : ''}" data-action="go" data-href="#/body/weight">Gewicht &amp; maten</button>
-    </div>
-    ${p === 'food' ? renderFood() : renderBody()}`;
+    <div class="segmented">${Object.entries(PARTS).map(([k, l]) => `<button class="${p === k ? 'on' : ''}" data-action="go" data-href="#/body/${k}">${l}</button>`).join('')}</div>
+    ${p === 'food' ? renderFood() : p === 'measure' ? renderMeasures() : renderBody()}`;
 }
 
 export function mountBodyTab(part) {
-  if ((part === 'weight' || part === 'food' ? part : lastPart()) === 'food') mountFood();
+  if (partOf(part) === 'food') mountFood();
+}
+
+/** Trainer line about the weight trend of the last ~4 weeks. */
+function weightTip(bw) {
+  if (bw.length < 2) return 'Weeg jezelf een paar keer per week, ’s ochtends nuchter. Dan zie ik welke kant het op gaat.';
+  const last = bw.at(-1);
+  const ref = bw.filter((x) => isoToTs(x.date) <= isoToTs(last.date) - 21 * 86400000).at(-1) || bw[0];
+  const weeks = Math.max(1, (isoToTs(last.date) - isoToTs(ref.date)) / (7 * 86400000));
+  const perWeek = (last.kg - ref.kg) / weeks;
+  const goal = getState().settings.nutrition?.goal;
+  const pw = `${perWeek > 0 ? '+' : ''}${fmtNum(perWeek, 2)} kg per week`;
+  if (goal === 'cut') {
+    if (perWeek > -0.1) return `Je wilt afvallen, maar je gewicht zakt nauwelijks (${pw}). Eet zo’n 200 kcal per dag minder.`;
+    return `Je valt af: <b>${pw}</b>. Hou je eiwit hoog om je spieren te behouden.`;
+  }
+  if (goal === 'bulk') {
+    if (perWeek < -0.05) return `Je wilt aankomen, maar je valt af (${pw}). Eet zo’n 300 kcal per dag meer.`;
+    if (perWeek < 0.05) return `Je wilt aankomen, maar je gewicht staat stil (${pw}). Eet zo’n 200 kcal per dag meer.`;
+    if (perWeek > 0.5) return `Je komt snel aan (${pw}). Rustiger aan, anders wordt het vooral vet.`;
+    return `Mooi tempo voor spiergroei: <b>${pw}</b>. Zo doorgaan!`;
+  }
+  return `Je gewicht verandert ${pw}. Voor spiergroei is +0,1 tot +0,3 kg per week ideaal.`;
 }
 
 export const MEASURE_PARTS = [
@@ -155,29 +177,15 @@ function bodyFatCard(bw, ms) {
       <div><span>Vetmassa</span><b>${fmtNum(last.fat, 1)} kg</b></div>
     </div>` : ''}
     ${change}
-    ${series.length > 1 ? lineChart({ series: [{ name: 'Vet %', points: series.map((x) => ({ x: isoToTs(x.date), y: x.bf })) }] }) : ''}
+    ${series.length > 1 ? lineChart({ series: [{ name: 'Vet %', points: series.map((x) => ({ x: isoToTs(x.date), y: x.bf })) }], unit: '%' }) : ''}
     ${manual ? `<p class="muted small">Zelf ingevuld (${fmtDate(isoToTs(manual.date), { day: 'numeric', month: 'short' })}): ${fmtNum(manual.values.bodyfat, 1)}%.</p>` : ''}
     <p class="muted small">Gebaseerd op ${need} en je lengte. Een schatting (±3–4%), maar op hetzelfde moment en op dezelfde plek gemeten
       laat hij goed zien welke kant het op gaat.</p>
   </section>`;
 }
 
-export function renderBody() {
-  const s = getState();
-  const bw = [...s.bodyweight].sort(byDate);
-  const latest = bw.at(-1);
-  const monthAgo = bw.filter((x) => isoToTs(x.date) <= Date.now() - 28 * 86400000).at(-1);
-  const ms = [...s.measurements].sort(byDate);
-  const lastM = ms.at(-1), prevM = ms.at(-2);
-
-  const part = MEASURE_PARTS.find((p) => p.key === chartPart) || MEASURE_PARTS[0];
-  const series = keysOf(part).map((k, i) => ({
-    name: part.sides ? (i ? 'Rechts' : 'Links') : part.label,
-    cls: i ? 'alt' : '',
-    points: ms.filter((m) => m.values[k] != null).map((m) => ({ x: isoToTs(m.date), y: m.values[k] })),
-  }));
-
-  const table = lastM ? `
+function measureTable(lastM, prevM) {
+  return lastM ? `
     <div class="m-table">
       <div class="m-row m-head"><span>Meetpunt</span><span>Links</span><span>Rechts</span></div>
       ${MEASURE_PARTS.map((p) => {
@@ -195,13 +203,23 @@ export function renderBody() {
       }).join('')}
     </div>
     <p class="muted small">Laatste meting: ${fmtDate(isoToTs(lastM.date), { day: 'numeric', month: 'long', year: 'numeric' })}${prevM ? ` · verschil t.o.v. ${fmtDate(isoToTs(prevM.date), { day: 'numeric', month: 'short' })}` : ''}</p>` : '<p class="empty">Nog geen metingen.</p>';
+}
+
+/** Gewicht: weighings, BMI and body-fat estimate. */
+export function renderBody() {
+  const s = getState();
+  const bw = [...s.bodyweight].sort(byDate);
+  const latest = bw.at(-1);
+  const monthAgo = bw.filter((x) => isoToTs(x.date) <= Date.now() - 28 * 86400000).at(-1);
+  const ms = [...s.measurements].sort(byDate);
+  const lastM = ms.at(-1);
 
   return `
     <section class="card">
       <div class="card-head"><div><h2>Lichaamsgewicht</h2>
         <div class="muted small">${latest ? `${fmtDate(isoToTs(latest.date), { day: 'numeric', month: 'short' })}` : 'Weeg jezelf ’s ochtends, nuchter'}</div></div>
         ${latest ? `<div class="big-num">${fmtNum(latest.kg, 1)}<small> kg</small> ${monthAgo ? deltaHtml(latest.kg, monthAgo.kg) : ''}</div>` : ''}</div>
-      ${lineChart({ series: [{ name: 'Gewicht', points: bw.map((x) => ({ x: isoToTs(x.date), y: x.kg })) }] })}
+      ${lineChart({ series: [{ name: 'Gewicht', points: bw.map((x) => ({ x: isoToTs(x.date), y: x.kg })) }], unit: 'kg' })}
       <div class="inline-form">
         <input type="date" id="bw-date" value="${todayISO()}" max="${todayISO()}">
         <input id="bw-kg" inputmode="decimal" placeholder="kg" value="">
@@ -212,19 +230,52 @@ export function renderBody() {
         <button class="icon-btn icon-btn-sm danger" data-action="bw-del" data-id="${x.id}" aria-label="Verwijderen">${icon('trash')}</button></div>`).join('')}</details>` : ''}
     </section>
 
+    <div class="dialog-box">${weightTip(bw)}<i class="dialog-next"></i></div>
     ${bmiCard(latest, lastM)}
-    ${bodyFatCard(bw, ms)}
+    ${bodyFatCard(bw, ms)}`;
+}
 
+/** Trainer line about the biggest left/right difference in the latest measurement. */
+function sidesTip(lastM) {
+  if (!lastM) return 'Meet elke 2–4 weken, op hetzelfde moment van de dag. Dan zie je waar je groeit.';
+  let best = null;
+  for (const p of MEASURE_PARTS.filter((x) => x.sides)) {
+    const [l, r] = keysOf(p);
+    const a = lastM.values[l], b = lastM.values[r];
+    if (a == null || b == null) continue;
+    const d = Math.abs(a - b);
+    if (!best || d > best.d) best = { p, d, side: a > b ? 'Links' : 'Rechts' };
+  }
+  if (!best || best.d < 0.3) return 'Links en rechts zijn mooi in balans. Goed bezig!';
+  const name = best.p.label.replace(/ \(.*\)/, '').toLowerCase();
+  return best.d >= 1.5
+    ? `${best.side} is je ${name} <b>${fmtNum(best.d, 1)} cm</b> dikker. Begin met je zwakke kant en doe daar evenveel reps.`
+    : `${best.side} is je ${name} ${fmtNum(best.d, 1)} cm dikker. Een klein verschil is normaal.`;
+}
+
+export function renderMeasures() {
+  const s = getState();
+  const ms = [...s.measurements].sort(byDate);
+  const lastM = ms.at(-1), prevM = ms.at(-2);
+  const part = MEASURE_PARTS.find((p) => p.key === chartPart) || MEASURE_PARTS[0];
+  const series = keysOf(part).map((k, i) => ({
+    name: part.sides ? (i ? 'Rechts' : 'Links') : part.label,
+    cls: i ? 'alt' : '',
+    points: ms.filter((m) => m.values[k] != null).map((m) => ({ x: isoToTs(m.date), y: m.values[k] })),
+  }));
+  const table = measureTable(lastM, prevM);
+  return `
     <section class="card">
       <div class="card-head"><div><h2>Omtrekmaten</h2><div class="muted small">in cm, links en rechts apart</div></div>
         <button class="btn btn-primary btn-sm" data-action="go" data-href="#/measure/new">${icon('plus')} Meting</button></div>
       ${table}
     </section>
+    <div class="dialog-box">${sidesTip(lastM)}<i class="dialog-next"></i></div>
 
     ${ms.length ? `<section class="card">
       <div class="card-head"><h2>Verloop</h2></div>
       <select class="select" data-input="body-part">${MEASURE_PARTS.map((p) => `<option value="${p.key}" ${p.key === chartPart ? 'selected' : ''}>${p.label}</option>`).join('')}</select>
-      ${lineChart({ series })}
+      ${lineChart({ series, unit: part.unit || 'cm' })}
     </section>
     <section class="card"><div class="card-head"><h2>Alle metingen</h2></div><div class="list list-flat">
       ${[...ms].reverse().map((m) => `<button class="list-item" data-action="go" data-href="#/measure/${m.id}">
@@ -313,11 +364,11 @@ on({
       else s.measurements.push({ id: uid(), date, values });
     });
     toast('Meting opgeslagen');
-    go('#/body/weight');
+    go('#/body/measure');
   },
   'm-del': async (el) => {
     if (!(await confirmDialog('Meting verwijderen?', null, 'Verwijderen', true))) return;
     update((s) => { s.measurements = s.measurements.filter((x) => x.id !== el.dataset.id); });
-    go('#/body/weight');
+    go('#/body/measure');
   },
 });

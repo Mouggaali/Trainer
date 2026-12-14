@@ -50,3 +50,11 @@ select cron.schedule(
   where exists (select 1 from public.rest_timers where fire_at <= now());
   $$
 );
+
+-- pg_cron logs every run (86,400 rows per day for the job above). Delete log rows older than one hour,
+-- or the free 500 MB database fills up within weeks. An existing project: run supabase/cleanup.sql.
+select cron.schedule(
+  'trainer-cron-log-cleanup',
+  '0 * * * *',
+  $$ delete from cron.job_run_details where end_time < now() - interval '1 hour' $$
+);

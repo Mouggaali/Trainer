@@ -21,7 +21,8 @@ Bron: eerste briefing van de gebruiker (24 okt 2026) + 4 screenshots van zijn vo
 ## Wat deze app extra doet
 - Gewichtsadvies per oefening met uitleg (↑ verhogen / = vasthouden / ↓ deload), automatisch ingevuld.
 - Gratis charts: e1RM-, max-gewicht- en volumeprogressie per oefening.
-- "Volgende training"-suggestie (template die het langst geleden is).
+- "Volgende training" = vaste volgorde: de template die in je lijst ná je laatst gedane training komt (rond, na de laatste
+  weer de eerste). Een overgeslagen training dringt dus niet voor. Volgorde aanpassen: ⋯-menu → Omhoog/Omlaag.
 - Weekstrip op het startscherm (welke dagen getraind, doel per week, streak).
 - Lichaamsmaten links/rechts met verschil t.o.v. vorige meting.
 - Records (PR's) automatisch gedetecteerd na elke training.
@@ -31,18 +32,31 @@ Hele app in Pokémon FireRed-stijl. Elke spiergroep heeft een eigen origineel mo
 sets, gehaalde oefeningen, trainingen, PR's en het weekdoel, levelt en evolueert op Lv16/36.
 Details: GAME_DESIGN.md.
 
-## Schermen (tabbar)
+## Schermen (tabbar, 4 tabs sinds dec 2026)
+Eigen indeling, bewust anders dan andere trainingsapps: één oefening per scherm ("gevecht"), een dagboek met
+kalender en de oefeningen in een spierboek per monster.
+
 | Tab | Inhoud |
 |---|---|
-| Team (was Profiel) | Trainerkaart + party van 6 monsters, stats, trainingen per week (chart + weekdoel), progressie per oefening, records, instellingen |
-| Geschiedenis | Afgeronde trainingen per maand, detail, opslaan als template, verwijderen |
-| Training | Weekstrip, lege training starten, templates (preview → starten / bewerken) |
-| Oefeningen | Bibliotheek + eigen oefeningen, detail met chart, records en volgend advies |
-| Lichaam | Lichaamsgewicht (chart + log), omtrekmaten L/R (tabel, chart, historie) |
+| Team | Trainerkaart, party van 6 monsters (2 kolommen); tik = **spierboek** van die spiergroep (sets/week vs groeizone, oefeningen met advies, link naar alle oefeningen `#/exercises` en het monster). Bovenaan trainerkaart; daaronder stats, trainingen per week, sets per spiergroep, badges, instellingen |
+| Train | **Vandaag**: week als route (vakjes per dag), grote kaart met de volgende training (spiergroepen, Start), "Let op vandaag"-meldingen, andere trainingen in volgorde van de rij + lege training |
+| Dagboek | **Kalender**: maandkalender gekleurd naar volume; tik op een dag = verhaal (EXP per monster, level-ups, records) + link naar alle sets; lijst van de maand. **Progressie** (`#/progress`): per oefening Max kg / Volume / e1RM als grafiek (tik op een punt = waarde) |
+| Lichaam | Gewicht (chart, BMI, vetpercentage, trendtip) · Maten (L/R-tabel, verloop, tip over verschil links/rechts) · Voeding |
 
-Actieve training: full-screen, klok, sets afvinken, rusttimer-balk (−15/+15/overslaan),
-warming-up sets (tik op setnummer), oefening toevoegen/verplaatsen/verwijderen, afronden met
-samenvatting en optie om het template bij te werken. Een lopende training overleeft herladen.
+Actieve training ("gevecht"): klok, voortgang, bladeren tussen oefeningen (pijltjes, swipe, lijst onderaan),
+monster van de spiergroep met EXP-balk, advies-chip (tik = vorige keer), set-vakjes (tik = set kiezen, + = set
+erbij), grote −/+ stappers voor kg en reps, één grote knop "Set n klaar" → RIR-vraag en trainerstekst, rusttimer-balk
+(−15/+15/overslaan; op dit scherm één smalle regel). "Vorige keer" staat altijd onder het advies. De oefening op het
+scherm staat in `active.cur` en overleeft herladen.
+
+Sets bewerken buiten de training (template, afgeronde training) en de detailpagina gebruiken **settegels**
+(`js/views/set-tiles.js`): één vakje per set "kg × reps", tik = bewerkvenster met −/+ stappers, warming-up en verwijderen.
+
+**Trainersmeldingen** (`js/trends.js`): een oefening die 3 sessies op rij achteruitgaat (≥3% e1RM) of 4 sessies stilstaat
+krijgt een melding met advies. Vergelijken gebeurt op de geschatte 1RM van de beste set (eerlijk bij andere kg/reps), maar de
+tekst toont de echte beste sets ("van 100 kg × 8 naar 95 kg × 6"); de gebruiker test zijn 1RM nooit. Een sessie met een set op
+RIR 3+ (bewust licht) telt niet als achteruit. Alle meldingen staan bij Dagboek → Progressie; op Vandaag alleen die van de volgende training.
+Badges staan als rij medailles in de trainerkaart (Team).
 
 ## Status
 - v0.1 (24 okt 2026): alle bovenstaande features werken lokaal (localStorage). Nog geen cloud-sync.

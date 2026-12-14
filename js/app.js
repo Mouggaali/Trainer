@@ -2,9 +2,9 @@ import { getState, update, subscribe } from './store.js';
 import { actions, on, setRerender, icon, esc, fmtClock, fmtElapsed, fmtNum, toast, closeSheet } from './ui.js';
 import { playRestSound } from './sound.js';
 import { renderHome, renderTemplateEditor } from './views/templates.js';
-import { renderActive, nextSet, restPushText } from './views/active.js';
+import { renderActive, mountActive, nextSet, restPushText } from './views/active.js';
 import { cancelRestPush, scheduleRestPush, PUSH_LEAD_MS } from './push.js';
-import { renderHistory, renderWorkoutDetail } from './views/history.js';
+import { renderHistory, renderWorkoutDetail, renderProgress } from './views/history.js';
 import { renderProfile, renderSettings, mountSettings } from './views/profile.js';
 import { renderExercises, mountExercises, renderExerciseDetail } from './views/exercises.js';
 import { renderBodyTab, mountBodyTab, renderMeasureForm } from './views/body.js';
@@ -17,27 +17,28 @@ import { renderPrivacy } from './views/privacy.js';
 
 const routes = {
   workout: { render: renderHome, tab: 'workout' },
-  active: { render: renderActive, tab: null },
+  active: { render: renderActive, mount: mountActive, tab: null },
   template: { render: renderTemplateEditor, tab: 'workout' },
   history: { render: (id) => (id ? renderWorkoutDetail(id) : renderHistory()), tab: 'history' },
   'workout-edit': { render: renderWorkoutEdit, tab: 'history' },
+  progress: { render: renderProgress, tab: 'history' },
   profile: { render: renderProfile, tab: 'profile' },
   privacy: { render: renderPrivacy, tab: 'profile' },
   settings: { render: renderSettings, mount: mountSettings, tab: 'profile' },
-  exercises: { render: (id) => renderExercises(id), mount: mountExercises, tab: 'exercises' },
-  exercise: { render: renderExerciseDetail, tab: 'exercises' },
+  exercises: { render: (id) => renderExercises(id), mount: mountExercises, tab: 'profile' },
+  exercise: { render: renderExerciseDetail, tab: 'profile' },
   monster: { render: renderMonsterDetail, tab: 'profile' },
   body: { render: renderBodyTab, mount: mountBodyTab, tab: 'body' },
   'food-add': { render: renderFoodAdd, mount: mountFoodAdd, tab: 'body' },
   measure: { render: renderMeasureForm, tab: 'body' },
 };
 
+// Four tabs; the exercises live inside Team (spierboek per monster).
 const TABS = [
   { id: 'profile', label: 'Team', icon: 'user', href: '#/profile' },
-  { id: 'history', label: 'Historie', icon: 'history', href: '#/history' },
-  { id: 'workout', label: 'Training', icon: 'plus', href: '#/workout' },
-  { id: 'exercises', label: 'Oefeningen', icon: 'dumbbell', href: '#/exercises' },
-  { id: 'body', label: 'Lichaam', icon: 'ruler', href: '#/body' },
+  { id: 'workout', label: 'Train', icon: 'dumbbell', href: '#/workout' },
+  { id: 'history', label: 'Dagboek', icon: 'calendar', href: '#/history' },
+  { id: 'body', label: 'Lichaam', icon: 'body', href: '#/body' },
 ];
 
 function parseRoute() {
@@ -97,7 +98,7 @@ function render() {
 
 function renderTabbar(tab) {
   document.getElementById('tabbar').innerHTML = TABS.map((t) => `
-    <a href="${t.href}" class="tab ${t.id === tab ? 'on' : ''} ${t.id === 'workout' ? 'tab-main' : ''}">
+    <a href="${t.href}" class="tab ${t.id === tab ? 'on' : ''}">
       ${icon(t.icon)}<span>${t.label}</span></a>`).join('');
 }
 
@@ -118,6 +119,19 @@ function renderRestBar() {
   const el = document.getElementById('rest-bar');
   document.body.classList.toggle('has-rest', !!r);
   if (!r) { el.innerHTML = ''; return; }
+  // On the workout screen the next set is already big on screen: one slim bar, so the steppers stay visible.
+  if (document.body.dataset.route === 'active') {
+    el.innerHTML = `
+      <div class="rest rest-compact">
+        <div class="rest-fill" data-rest-fill></div>
+        <button class="rest-btn" data-action="rest-adj" data-d="-15">−15</button>
+        <div class="rest-mid"><small>Rust</small><span data-rest-left>${fmtClock((r.endsAt - Date.now()) / 1000)}</span></div>
+        <button class="rest-btn" data-action="rest-adj" data-d="15">+15</button>
+        <button class="rest-btn rest-skip" data-action="rest-skip">Skip</button>
+      </div>`;
+    tick();
+    return;
+  }
   const n = nextSet(getState().active, r.ex ?? 0);
   const next = n
     ? `<div class="rest-next"><small>Volgende</small><b>${esc(n.name)}</b><span>${n.kg != null ? `${fmtNum(n.kg)} kg × ` : ''}${n.reps ?? '–'} reps · ${n.label}</span></div>`

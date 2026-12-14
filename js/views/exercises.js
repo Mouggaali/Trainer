@@ -30,7 +30,8 @@ export function exerciseListHtml(q, action) {
 export function renderExercises() {
   return `
     <header class="page-head">
-      <h1>Oefeningen</h1>
+      <button class="icon-btn" data-action="back" aria-label="Terug">${icon('chevronLeft')}</button>
+      <h1 class="h-sm">Alle oefeningen</h1>
       <button class="icon-btn accent" data-action="ex-new" aria-label="Nieuwe oefening">${icon('plus')}</button>
     </header>
     <label class="search">${icon('search')}<input id="ex-search" type="search" placeholder="Zoek oefening of spiergroep" value="${esc(query)}" autocomplete="off"></label>
@@ -124,7 +125,7 @@ export function renderExerciseDetail(id) {
 
     <section class="card">
       <div class="card-head"><div><h2>${weighted ? 'Geschatte 1RM' : 'Max reps'}</h2><div class="muted small">per sessie</div></div></div>
-      ${lineChart({ series: [{ name: ex.name, points }] })}
+      ${lineChart({ series: [{ name: ex.name, points }], unit: weighted ? 'kg' : 'reps' })}
     </section>
 
     <section class="card rec-card rec-${next.type}">

@@ -1,10 +1,9 @@
-import { getState, update, getExercise, exerciseSessions, exportData, importData, resetData } from '../store.js';
-import { esc, on, go, icon, fmtNum, fmtVolume, confirmDialog, toast, relDays, sheetPromise } from '../ui.js';
-import { barChart, lineChart } from '../charts.js';
-import { workingSets } from '../progression.js';
-import { weeklyStats, weekStreak, bestE1rm, exerciseRecords, trainedExercises, setVolume } from '../stats.js';
+import { getState, update, exportData, importData, resetData } from '../store.js';
+import { esc, on, go, icon, fmtVolume, confirmDialog, toast, sheetPromise } from '../ui.js';
+import { barChart } from '../charts.js';
+import { weeklyStats, weekStreak } from '../stats.js';
 import { REST_OPTIONS, restLabel } from './templates.js';
-import { renderTrainerCard, renderTeamParty, badgeCase } from './team.js';
+import { renderTrainerCard, renderTeamParty } from './team.js';
 import { pushStatus, enablePush, disablePush } from '../push.js';
 import { SOUNDS, previewSound } from '../sound.js';
 import { syncInfo, statusText, setNewPassword, syncNow, logout, deleteAccount } from '../sync.js';
@@ -12,15 +11,7 @@ import { volumeReport } from '../volume.js';
 import { computeTeam } from '../game/xp.js';
 import { monsterSprite } from '../game/monsters.js';
 
-let selEx = null;
-let metric = 'e1rm';
 let volWeek = 0; // 0 = this week, 1 = last week
-
-const METRICS = {
-  e1rm: { label: 'e1RM', fn: (sets) => bestE1rm(sets) },
-  max: { label: 'Max kg', fn: (sets) => Math.max(0, ...workingSets(sets).map((s) => s.kg || 0)) },
-  volume: { label: 'Volume', fn: (sets) => setVolume(sets) },
-};
 
 export function renderProfile() {
   const s = getState();
@@ -28,31 +19,6 @@ export function renderProfile() {
   const goal = s.settings.weeklyGoal;
   const thisWeek = weeks.at(-1);
   const lastWeek = weeks.at(-2);
-  const trained = trainedExercises();
-  if (!selEx || !trained.some((t) => t.id === selEx)) selEx = trained[0]?.id || null;
-
-  let progress = '<p class="empty">Rond een training af om je progressie te zien.</p>';
-  if (selEx) {
-    const sessions = exerciseSessions(selEx);
-    const points = sessions.map((x) => ({ x: x.date, y: Math.round(METRICS[metric].fn(x.sets) * 10) / 10 })).filter((p) => p.y > 0);
-    const first = points.at(-1)?.y, last = points[0]?.y;
-    const diff = first != null && last != null ? last - first : 0;
-    progress = `
-      <select class="select" data-input="prof-ex">${trained.map((t) => `<option value="${esc(t.id)}" ${t.id === selEx ? 'selected' : ''}>${esc(getExercise(t.id).name)} (${t.count}×)</option>`).join('')}</select>
-      <div class="segmented">${Object.entries(METRICS).map(([k, m]) => `<button class="${k === metric ? 'on' : ''}" data-action="prof-metric" data-m="${k}">${m.label}</button>`).join('')}</div>
-      ${points.length > 1 ? `<div class="delta ${diff > 0 ? 'text-green' : diff < 0 ? 'text-red' : 'muted'}">${diff > 0 ? '+' : ''}${fmtNum(diff, 1)} kg sinds je eerste sessie (${points.length} sessies)</div>` : ''}
-      ${lineChart({ series: [{ name: getExercise(selEx).name, points }] })}
-      <button class="link-btn" data-action="go" data-href="#/exercise/${esc(selEx)}">Details van deze oefening ${icon('chevronRight')}</button>`;
-  }
-
-  const records = trained.slice(0, 8).map((t) => {
-    const r = exerciseRecords(t.id);
-    if (!r.e1rm) return '';
-    return `<button class="list-item" data-action="go" data-href="#/exercise/${esc(t.id)}">
-      <div class="li-main"><div class="li-title">${esc(getExercise(t.id).name)}</div>
-      <div class="li-sub">${fmtNum(r.e1rm.set.kg)} kg × ${r.e1rm.set.reps} · ${relDays(r.e1rm.date)}</div></div>
-      <span class="pr-val">${fmtNum(r.e1rm.value, 1)}<small> kg</small></span></button>`;
-  }).join('');
 
   return `
     <header class="page-head">
@@ -75,16 +41,7 @@ export function renderProfile() {
       ${barChart({ labels: weeks.map((w) => { const d = new Date(w.start); return `${d.getDate()}/${d.getMonth() + 1}`; }), values: weeks.map((w) => w.count), goal, highlight: weeks.length - 1 })}
     </section>
 
-    ${volumeCard()}
-
-    <section class="card">
-      <div class="card-head"><h2>Progressie per oefening</h2></div>
-      ${progress}
-    </section>
-
-    ${records ? `<section class="card"><div class="card-head"><h2>${icon('trophy')} Records (e1RM)</h2></div><div class="list list-flat">${records}</div></section>` : ''}
-
-    ${badgeCase()}`;
+    ${volumeCard()}`;
 }
 
 const fmtSets = (n) => String(Math.round(n * 2) / 2).replace('.', ',');
@@ -244,8 +201,6 @@ on({
     if (!(await confirmDialog('Uitloggen?', 'Je data blijft veilig in de cloud en wordt van dit apparaat gewist. Log opnieuw in om alles terug te krijgen.', 'Uitloggen'))) return;
     busy(el, logout);
   },
-  'prof-ex': (el) => { selEx = el.value; go(location.hash); },
-  'prof-metric': (el) => { metric = el.dataset.m; go(location.hash); },
   'vol-week': (el) => { volWeek = Number(el.dataset.w); go(location.hash); },
   'set-name': (el) => update((s) => { s.profile.name = el.value; }, { silent: true }),
   'set-goal': (el) => update((s) => { s.settings.weeklyGoal = Number(el.value); }),

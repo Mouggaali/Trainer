@@ -95,6 +95,10 @@ Eenmalige setup:
 4. GitHub repo secret `VAPID_PUBLIC_KEY` (waarde uit `.env`).
 5. iPhone: app vanaf beginscherm → Instellingen → Meldingen aanzetten.
 
+**Let op, opslag (dec 2026):** pg_cron logt elke run in `cron.job_run_details`. Elke seconde levert 86.400 rijen per dag op,
+en daarmee liep de gratis database van 500 MB vol. `push.sql` plant nu ook `trainer-cron-log-cleanup`, die elk uur de log
+ouder dan 1 uur wist. Een bestaand project ruim je één keer op met `supabase/cleanup.sql`.
+
 ## Klaar maken om te delen (beveiliging)
 1. **SQL**: plak `supabase/hardening.sql` in de SQL Editor en klik Run (mag vaker). Daarna: Advisors → Security Advisor.
 2. **Account verwijderen**: Edge Function `delete-account` (JWT verplicht; verwijdert de auth-gebruiker, `on delete cascade`

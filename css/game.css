@@ -231,3 +231,165 @@ textarea { width: 100%; background: var(--paper-2); border: 0; box-shadow: var(-
 .prose p, .prose li { font-size: 20px; line-height: 1.25; }
 .prose ul { padding-left: 20px; margin: 0 0 8px; }
 .text-link { color: var(--fire); text-decoration: underline; }
+
+/* ==========================================================================
+   Redesign (dec 2026): 4 tabs, Vandaag, battle workout screen, spierboek, dagboek
+   ========================================================================== */
+
+/* ---------- Shared bits ---------- */
+.goal-chip { font: 9px/1 var(--font-pixel); color: var(--ink-2); background: var(--paper-2); padding: 5px 6px; box-shadow: var(--pb-single); white-space: nowrap; }
+.goal-chip.is-done { color: var(--hp-green-dark); background: var(--green-soft); }
+.text-fire { color: var(--fire); }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btn-row .btn { flex: 1; margin: 2px; }
+.icon-btn[disabled] { opacity: .35; pointer-events: none; }
+
+/* ---------- Vandaag ---------- */
+.week-card h2 { font-size: 10px; }
+.week-card .week-strip { display: flex; align-items: center; gap: 0; margin: 12px 0 8px; }
+.week-card .wd { flex: none; }
+.wd-path { flex: 1; height: 4px; background: repeating-linear-gradient(90deg, var(--paper-3) 0 4px, transparent 4px 8px); margin-top: 14px; }
+.wd.today i { font: 12px/1 var(--font-pixel); color: var(--fire); }
+.hero-card { --frame: var(--fire); }
+.hero-label { font: 8px/1.4 var(--font-pixel); color: var(--fire); text-transform: uppercase; }
+.hero-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+.hero-name { font-size: 15px; line-height: 1.6; margin: 4px 0 0; }
+.type-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 2px; }
+.hero-mon { display: flex; align-items: center; gap: 10px; margin: 4px 0 2px; font-size: 19px; }
+.hero-mon .monster { width: 48px; height: 48px; flex: none; }
+.hero-card .link-btn { margin-top: 4px; }
+.route-item { cursor: pointer; }
+.route-item .tpl-team { margin: 0; flex-wrap: nowrap; }
+
+/* ---------- Battle workout screen ---------- */
+.ex-nav { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; }
+.ex-nav-mid { flex: 1; text-align: center; font: 9px/1.5 var(--font-pixel); color: #fff; text-shadow: 2px 2px 0 var(--ink); }
+.ex-nav-mid small { font: 19px/1 var(--font-body); }
+body[data-route="active"] .wo-progress { margin: 10px 2px 4px; }
+body[data-route="active"] .title-input { font-size: 12px; padding: 4px 0; margin-bottom: 6px; }
+.battle { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.battle-info {
+  flex: 1; min-width: 0; background: var(--paper); color: var(--ink); padding: 7px 10px; --muted: #687080;
+  box-shadow: var(--pb-double);
+}
+.battle-name { font: 10px/1.6 var(--font-pixel); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.battle-lv { font: 10px/1.6 var(--font-pixel); }
+.battle-exp { display: flex; align-items: center; gap: 6px; }
+.battle-exp .exp-bar { flex: 1; }
+.battle-mon { position: relative; width: 84px; height: 76px; flex: none; display: grid; place-items: center; }
+.battle-mon .monster { position: relative; width: 72px; height: 72px; }
+.battle-ground { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 20px; border-radius: 50%; background: var(--gba-green); box-shadow: 0 0 0 3px var(--hp-green-dark); }
+.battle-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.rec-chip { min-height: 36px; font-size: 9px; padding: 6px 8px; }
+.pips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px; }
+.pip { width: 30px; height: 30px; background: var(--paper-2); box-shadow: var(--pb-single); font: 8px/1 var(--font-pixel); color: var(--ink-2); }
+.pip.done { background: var(--gba-green); color: var(--hp-green-dark); }
+.pip.warm { color: var(--orange); }
+.pip.sel { background: var(--fire-soft); box-shadow: 0 0 0 3px var(--fire); }
+.pip.done.sel { background: var(--gba-green); }
+.pip-add { color: var(--exp-dark); background: var(--exp-soft); font-size: 12px; }
+.prev-line { font-size: 19px; color: var(--ink-2); background: var(--paper-2); padding: 6px 8px; margin: 2px 2px 8px; box-shadow: inset 0 0 0 2px var(--paper-3); }
+.step-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 0; font: 9px/1.5 var(--font-pixel); }
+.step-head .link-btn { font-size: 8px; color: var(--exp-dark); }
+.step-row { display: grid; grid-template-columns: 48px 52px minmax(0, 1fr) 52px; gap: 8px; align-items: center; margin: 6px 2px; }
+.step-label { font: 10px/1 var(--font-pixel); text-transform: uppercase; }
+.step-btn { height: 48px; background: var(--paper-2); box-shadow: var(--pb-single), inset 0 -3px 0 rgba(0, 0, 0, .15); font: 30px/1 var(--font-body); color: var(--ink); }
+.step-btn:active { transform: translateY(2px); }
+.set-input.step-input { height: 48px; font-size: 38px; }
+.battle-card { padding-top: 10px; }
+.battle-card .ex-head { margin-bottom: 6px; }
+.battle-go { margin-top: 10px; }
+.battle-card .rir-row { padding-left: 2px; justify-content: center; flex-wrap: wrap; }
+.battle-say { min-height: 64px; }
+.list-item.is-cur { background: var(--fire-soft); }
+.list-item .goal-chip { flex: none; }
+
+/* ---------- Team: party grid + spierboek ---------- */
+.party-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+.party-grid .party-slot { grid-template-columns: 40px minmax(0, 1fr); padding: 6px 8px 6px 18px; margin: 3px 3px 12px; min-height: 58px; }
+.party-grid .party-sprite .monster { width: 40px; height: 40px; }
+.party-grid .party-lv { position: absolute; top: 7px; right: 8px; font-size: 7px; }
+.party-grid .party-name { font-size: 8px; padding-right: 30px; }
+.spierboek { --frame: var(--fire); }
+.spierboek .card-head { align-items: center; margin-bottom: 0; }
+.spierboek .list-item { padding-left: 14px; }
+.spierboek .rec-pill { flex: none; }
+
+/* ---------- Dagboek ---------- */
+.month-nav { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.month-nav span { flex: 1; text-align: center; font: 11px/1.5 var(--font-pixel); color: #fff; text-shadow: 2px 2px 0 var(--ink); }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.cal-wd { text-align: center; font: 8px/2 var(--font-pixel); color: var(--muted); }
+.cal-day {
+  display: grid; place-items: center; height: 38px; font: 19px/1 var(--font-body); color: var(--muted);
+  background: var(--paper-2); box-shadow: inset 0 0 0 2px var(--paper-3);
+}
+button.cal-day { color: var(--ink); cursor: pointer; box-shadow: 0 0 0 2px var(--ink); }
+.cal-day.l1 { background: var(--gba-green-2); }
+.cal-day.l2 { background: var(--hp-green); }
+.cal-day.l3 { background: var(--hp-green-dark); color: #fff; }
+.cal-day.today { box-shadow: inset 0 0 0 2px var(--fire); color: var(--fire); }
+button.cal-day.today { box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--fire); }
+.cal-day.sel { box-shadow: 0 0 0 3px var(--fire); position: relative; z-index: 1; }
+.cal-legend { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 17px; color: var(--muted); }
+.cal-legend i.cal-day { width: 18px; height: 14px; box-shadow: 0 0 0 2px var(--ink); }
+.cal-count { margin-left: auto; }
+.dag-entry h2 { font-size: 10px; }
+.dag-name { font: 9px/1.5 var(--font-pixel); color: var(--fire); text-align: right; }
+.dag-story { margin: 6px 0 12px; min-height: 0; padding-right: 18px; }
+.pr-head { display: flex; align-items: center; gap: 6px; font: 8px/1.5 var(--font-pixel); color: var(--hp-yellow-dark); margin-bottom: 4px; }
+.pr-head .ic { width: 16px; height: 16px; }
+.pr-row { display: flex; justify-content: space-between; gap: 8px; font-size: 19px; padding: 4px 0; border-bottom: 2px dotted var(--paper-3); }
+
+/* ---------- Lichaam: macros as HP-style bars ---------- */
+.macro-bar { background: #505860; padding: 2px; }
+
+/* ---------- Charts: tap a point to see its value ---------- */
+.ch-hit { fill: transparent; cursor: pointer; }
+.ch-tip { pointer-events: none; }
+.ch-tip rect { fill: var(--ink); stroke: #fff; stroke-width: 2; }
+.ch-tip text { fill: #fff; font: 16px var(--font-body); }
+
+/* ---------- Slim rest bar on the workout screen ---------- */
+.rest.rest-compact { padding: 6px 8px 9px; gap: 4px; }
+.rest-compact .rest-btn { height: 40px; min-width: 48px; }
+.rest-compact .rest-mid { flex-direction: row; align-items: baseline; justify-content: center; gap: 8px; padding-bottom: 2px; }
+.rest-compact .rest-mid span { font-size: 32px; }
+.rest-compact .rest-fill { bottom: 4px; height: 6px; }
+
+/* ---------- Set tiles (template editor, workout edit, workout detail) ---------- */
+.set-tiles { display: flex; flex-wrap: wrap; gap: 9px; padding: 3px; margin: 4px 0 10px; }
+.set-tile {
+  min-width: 78px; min-height: 58px; padding: 4px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--paper-2); color: var(--ink); box-shadow: var(--pb-single), inset 0 -3px 0 rgba(0, 0, 0, .12);
+}
+button.set-tile:active { transform: translateY(2px); }
+.st-num { font: 8px/1.4 var(--font-pixel); color: var(--muted); }
+.st-load { font-size: 23px; line-height: 1; white-space: nowrap; }
+.st-rir { font-size: 15px; color: var(--exp-dark); }
+.set-tile.warm .st-num { color: var(--orange); }
+.set-tile.miss { background: var(--fire-soft); }
+.set-tile-add { min-width: 58px; background: var(--exp-soft); color: var(--exp-dark); font: 14px/1 var(--font-pixel); }
+.edit-set .step-row { margin: 10px 2px; }
+
+/* ---------- Trainer alerts (going backwards / stalled) ---------- */
+.alert-card { --frame: var(--hp-yellow); }
+.alert-card h2 .ic { color: var(--hp-red-dark); }
+.alert-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 8px 0; border-bottom: 2px dotted var(--paper-3); min-height: 52px; }
+.alert-row:last-child { border-bottom: 0; }
+.alert-tag { flex: none; font: 7px/1 var(--font-pixel); text-transform: uppercase; padding: 5px 6px; box-shadow: var(--pb-single); margin: 2px; }
+.alert-row.is-down .alert-tag { background: var(--fire-soft); color: var(--hp-red-dark); }
+.alert-row.is-stall .alert-tag { background: #fcf0b8; color: var(--hp-yellow-dark); }
+.alert-text { flex: 1; min-width: 0; font-size: 19px; line-height: 1.1; color: var(--ink); }
+
+/* ---------- Badges in the trainer card ---------- */
+.tc-badges .tc-row { border-bottom: 0; }
+.tc-medals { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; margin-top: 2px; }
+.tc-medal { display: grid; place-items: center; min-height: 44px; }
+.tc-medal svg { width: 30px; height: 30px; }
+.tc-medal:not(.on) svg { opacity: .55; }
+.tc-medal:active { transform: translateY(2px); }
+.pip-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.set-opts { font-size: 8px; color: var(--exp-dark); min-height: 36px; padding: 4px 0; }
+.battle-card .prev-line { margin-bottom: 4px; }
+.form.edit-set .set-input.step-input { font: 38px/1 var(--font-body); text-align: center; padding: 0 2px; min-height: 48px; }

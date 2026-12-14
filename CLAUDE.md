@@ -65,6 +65,7 @@ js/config.js          GEGENEREERD, gitignored (Supabase URL + publishable key)
 js/progression.js     gewichtsadvies-algoritme + e1RM
 js/stats.js           weekstatistieken, volume, streaks, records
 js/volume.js          sets per spiergroep per week vs groeizone (10–20) + trainerstips
+js/trends.js          trainersmeldingen: oefening gaat achteruit (3 sessies) of staat stil (4 sessies)
 js/nutrition.js       voedingsdoelen (Mifflin-St Jeor, macro's) + wekelijks slim caloriedoel
 js/food-api.js        Open Food Facts (barcode/zoeken) + camerascanner (barcode-detector polyfill, lazy)
 js/charts.js          barChart / lineChart (SVG)
@@ -73,7 +74,10 @@ js/exercise-library.js standaard oefeningen (naam, equipment, spiergroep, lower-
 js/game/xp.js         monster-XP (afgeleid uit historie), levels, evoluties
 js/game/monsters.js   18 originele pixel-monsters (24×24 grids → SVG)
 js/game/badges.js     9 badges (afgeleid uit historie) + pixel-medailles
-js/views/*.js         schermen: home(templates), active (training), history, workout-edit, profile (+team), team, body (+food), exercises
+js/views/*.js         schermen (4 tabs): Team = profile (+team: party + spierboek), Train = templates (Vandaag) +
+                      active (gevecht, 1 oefening per scherm), Dagboek = history (kalender), Lichaam = body (gewicht/maten) + food;
+                      exercises (alle oefeningen, via Team), workout-edit, progress (Dagboek → Progressie),
+                      set-tiles (settegels + bewerkvenster, gedeeld)
 server.js             statische dev-server zonder dependencies
 sw.js                 service worker
 ```

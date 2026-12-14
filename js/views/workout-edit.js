@@ -3,6 +3,8 @@
 import { getState, update, uid, getExercise, onClear } from '../store.js';
 import { esc, on, go, icon, num, fmtNum, setLabel, toast, confirmDialog, choose } from '../ui.js';
 import { workoutPrs } from '../stats.js';
+import { incrementFor } from '../progression.js';
+import { setTiles, editSet } from './set-tiles.js';
 import { pickExercise } from './exercises.js';
 
 let draft = null;
@@ -35,18 +37,7 @@ export function renderWorkoutEdit(id) {
         <div class="ex-name">${esc(getExercise(e.exerciseId).name)}</div>
         <button class="icon-btn icon-btn-sm danger" data-action="we-ex-del" data-ex="${ei}" aria-label="Oefening verwijderen">${icon('trash')}</button>
       </div>
-      <div class="set-table edit-table">
-        <div class="set-row set-head"><span>Set</span><span>kg</span><span>Reps</span><span>RIR</span><span></span></div>
-        ${e.sets.map((st, si) => `
-          <div class="set-row ${st.warmup ? 'warmup' : ''}">
-            <button class="set-num" data-action="we-set-warm" data-ex="${ei}" data-set="${si}" title="Tik: warming-up aan/uit">${setLabel(e.sets, si)}</button>
-            <input class="set-input" inputmode="decimal" data-input="we-set" data-live data-field="kg" data-ex="${ei}" data-set="${si}" value="${fmtNum(st.kg)}" placeholder="kg">
-            <input class="set-input" inputmode="numeric" data-input="we-set" data-live data-field="reps" data-ex="${ei}" data-set="${si}" value="${st.reps ?? ''}" placeholder="reps">
-            <input class="set-input" inputmode="numeric" data-input="we-set" data-live data-field="rir" data-ex="${ei}" data-set="${si}" value="${st.rir ?? ''}" placeholder="–" aria-label="Reps over (0–3)">
-            <button class="icon-btn icon-btn-sm danger" data-action="we-set-del" data-ex="${ei}" data-set="${si}" aria-label="Set verwijderen">${icon('x')}</button>
-          </div>`).join('')}
-      </div>
-      <button class="btn btn-ghost btn-block btn-sm" data-action="we-set-add" data-ex="${ei}">${icon('plus')} Set toevoegen</button>
+      ${setTiles(e.sets, { action: 'we-set-edit', add: 'we-set-add', ex: ei, target: true })}
     </section>`).join('');
 
   return `
@@ -61,7 +52,7 @@ export function renderWorkoutEdit(id) {
       <label>Starttijd<input type="time" data-input="we-time" value="${d._time}"></label>
       <label>Duur (min)<input inputmode="numeric" data-input="we-minutes" data-live value="${d._minutes}"></label>
     </section>
-    <p class="muted small hint">RIR = hoeveel reps je nog had gekund (0–3, 3 = 3 of meer). Leeg laten mag.</p>
+    <p class="muted small hint">Tik op een set om kg, reps of RIR aan te passen. RIR = hoeveel reps je nog had gekund (0–3, 3 = 3 of meer).</p>
     ${blocks}
     <button class="btn btn-soft btn-block" data-action="we-add-ex">${icon('plus')} Oefening toevoegen</button>`;
 }
@@ -74,17 +65,19 @@ on({
   'we-date': (el) => { draft._date = el.value; },
   'we-time': (el) => { draft._time = el.value; },
   'we-minutes': (el) => { draft._minutes = Math.round(num(el.value) || 0); },
-  'we-set': (el) => {
+  'we-set-edit': async (el) => {
     const { ex, set } = ix(el);
-    const st = draft.exercises[ex].sets[set];
-    const v = num(el.value);
-    const f = el.dataset.field;
-    if (f === 'kg') st.kg = v;
-    if (f === 'reps') st.reps = v == null ? null : Math.round(v);
-    if (f === 'rir') { if (v == null) delete st.rir; else st.rir = Math.max(0, Math.min(3, Math.round(v))); }
+    const e = draft.exercises[ex];
+    const st = e.sets[set];
+    const ed = getExercise(e.exerciseId);
+    const r = await editSet(`${ed.name} · set ${setLabel(e.sets, set)}`, st, { step: incrementFor(ed, st.kg || 0) || 2.5, rir: true });
+    if (r === 'delete') e.sets.splice(set, 1);
+    else if (r) {
+      st.kg = r.kg; st.reps = r.reps; st.warmup = r.warmup;
+      if (r.rir == null) delete st.rir; else st.rir = r.rir;
+    }
+    redraw();
   },
-  'we-set-warm': (el) => { const { ex, set } = ix(el); const st = draft.exercises[ex].sets[set]; st.warmup = !st.warmup; redraw(); },
-  'we-set-del': (el) => { const { ex, set } = ix(el); draft.exercises[ex].sets.splice(set, 1); redraw(); },
   'we-set-add': (el) => {
     const sets = draft.exercises[Number(el.dataset.ex)].sets;
     const last = sets.at(-1);

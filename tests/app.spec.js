@@ -1,17 +1,19 @@
 // Smoke tests: the app starts, the login gate + privacy page work, and the security rules hold.
 import { test, expect } from './fixtures.js';
 
-test('start: Training-scherm met 5 tabs', async ({ page }) => {
+test('start: Vandaag-scherm met 4 tabs', async ({ page }) => {
   await page.goto('/');
   const tabs = page.locator('#tabbar .tab');
-  await expect(tabs).toHaveCount(5);
-  await expect(tabs).toHaveText(['Team', 'Historie', 'Training', 'Oefeningen', 'Lichaam']);
-  await expect(page.locator('#tabbar .tab.on')).toHaveText('Training');
+  await expect(tabs).toHaveCount(4);
+  await expect(tabs).toHaveText(['Team', 'Train', 'Dagboek', 'Lichaam']);
+  await expect(page.locator('#tabbar .tab.on')).toHaveText('Train');
+  await expect(page.locator('#view h1')).toHaveText('Vandaag');
+  await expect(page.locator('.hero-card')).toContainText('Maandag');
 });
 
 test('alle tabs openen zonder fouten', async ({ page }) => {
   await page.goto('/');
-  for (const [tab, text] of [['Team', 'Sets per spiergroep'], ['Historie', 'Geschiedenis'], ['Oefeningen', 'Oefeningen'], ['Lichaam', 'Lichaam']]) {
+  for (const [tab, text] of [['Team', 'Spierboek'], ['Dagboek', 'Dagboek'], ['Lichaam', 'Lichaam'], ['Train', 'Vandaag']]) {
     await page.locator('#tabbar .tab', { hasText: tab }).click();
     await expect(page.locator('#view')).toContainText(text);
   }
@@ -20,7 +22,7 @@ test('alle tabs openen zonder fouten', async ({ page }) => {
 });
 
 test('geen horizontale scroll op de hoofdschermen', async ({ page }) => {
-  for (const hash of ['#/workout', '#/profile', '#/history', '#/exercises', '#/body/food', '#/body/weight', '#/settings']) {
+  for (const hash of ['#/workout', '#/profile', '#/history', '#/exercises', '#/body/food', '#/body/weight', '#/body/measure', '#/progress', '#/settings']) {
     await page.goto(`/${hash}`);
     await expect(page.locator('#view')).not.toBeEmpty();
     const overflow = await page.locator('#view').evaluate((v) => v.scrollWidth - v.clientWidth);

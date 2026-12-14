@@ -76,7 +76,11 @@ export function lineChart({ series, height = 190, unit = '' }) {
     const dots = sorted.map((p, i) => {
       const last = i === sorted.length - 1;
       const r = last ? 5 : 4;
-      return `<rect x="${px(x(p.x)) - r}" y="${px(y(p.y)) - r}" width="${r * 2}" height="${r * 2}" class="ch-dot ${last ? 'last ' : ''}${s.cls || ''}"/>`;
+      const label = `${series.length > 1 ? `${s.name}: ` : ''}${fmtVal(p.y)}${unit ? ` ${unit}` : ''} · ${shortDate(p.x)}`;
+      // Big invisible hit area (fingers): tap shows the value of this point.
+      return `<rect x="${px(x(p.x)) - r}" y="${px(y(p.y)) - r}" width="${r * 2}" height="${r * 2}" class="ch-dot ${last ? 'last ' : ''}${s.cls || ''}"/>
+        <rect x="${px(x(p.x)) - 14}" y="${px(y(p.y)) - 14}" width="28" height="28" class="ch-hit"
+          data-x="${px(x(p.x))}" data-y="${px(y(p.y))}" data-tip="${label}"><title>${label}</title></rect>`;
     }).join('');
     return `${area}<path d="${d}" class="ch-line ${s.cls || ''}"/>${dots}`;
   }).join('');
@@ -91,6 +95,38 @@ export function lineChart({ series, height = 190, unit = '' }) {
     ? `<div class="chart-legend">${series.map((s) => `<span><i class="lg ${s.cls || ''}"></i>${s.name}</span>`).join('')}</div>`
     : '';
 
-  return `<svg class="chart" viewBox="0 0 ${W} ${height}" role="img" aria-label="${unit}">
+  return `<svg class="chart" viewBox="0 0 ${W} ${height}" data-pad="${padL},${W - padR},${padT}">
     ${grid}${lines}${xl}</svg>${legend}`;
+}
+
+const fmtVal = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+
+/** Tap on a point: a small pixel label with its value and date above (or below) it. Tap again to hide.
+ *  Listens to pointerup, not click: iOS Safari sends no click for a tap on a plain SVG shape. */
+document.addEventListener('pointerup', (e) => {
+  const el = e.target.closest?.('.ch-hit');
+  if (el) showTip(el);
+});
+
+function showTip(el) {
+  const svg = el.closest('svg');
+  const old = svg.querySelector('.ch-tip');
+  old?.remove();
+  if (old && old.dataset.for === el.dataset.tip) return;
+  const [left, right, top] = svg.dataset.pad.split(',').map(Number);
+  const cx = Number(el.dataset.x), cy = Number(el.dataset.y);
+  const text = el.dataset.tip;
+  const w = Math.round(text.length * 7.2 + 14), h = 22;
+  const bx = Math.max(left, Math.min(right - w, cx - w / 2));
+  const by = cy - h - 10 < top ? cy + 10 : cy - h - 10;
+  // Build with createElementNS: HTML parsing into an <svg> gives invisible HTML-namespace elements in WebKit.
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+  const g = mk('g', { class: 'ch-tip' });
+  g.dataset.for = text;
+  g.append(mk('rect', { x: Math.round(bx), y: Math.round(by), width: w, height: h }));
+  const t = mk('text', { x: Math.round(bx + w / 2), y: Math.round(by + 16), 'text-anchor': 'middle' });
+  t.textContent = text;
+  g.append(t);
+  svg.append(g);
 }
