@@ -393,3 +393,24 @@ button.set-tile:active { transform: translateY(2px); }
 .set-opts { font-size: 8px; color: var(--exp-dark); min-height: 36px; padding: 4px 0; }
 .battle-card .prev-line { margin-bottom: 4px; }
 .form.edit-set .set-input.step-input { font: 38px/1 var(--font-body); text-align: center; padding: 0 2px; min-height: 48px; }
+
+/* ---------- Plate calculator ---------- */
+.step-plates { height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: var(--exp-soft); color: var(--exp-dark); box-shadow: var(--pb-single); padding: 0; }
+.step-plates small { font-size: 5px; letter-spacing: -.02em; text-transform: uppercase; }
+.plate-bar { display: flex; align-items: center; height: 108px; margin: 12px 0 8px; overflow-x: auto; }
+.pb-bar { width: 28px; height: 12px; background: #9aa4ae; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25); flex: none; }
+.pb-collar { width: 10px; height: 28px; background: #6c7680; flex: none; }
+.pb-end { flex: 1 0 24px; height: 12px; background: #9aa4ae; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25); }
+.pb-plate { flex: none; width: 26px; margin-right: 2px; display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--pb-single), inset 0 -4px 0 rgba(0, 0, 0, .2); font: 8px/1 var(--font-pixel); writing-mode: vertical-rl;
+  transform: rotate(180deg); color: #fff; text-shadow: 1px 1px 0 rgba(0, 0, 0, .5); }
+.pb-25 { height: 104px; background: var(--hp-red); }
+.pb-20 { height: 104px; background: var(--exp-dark); }
+.pb-15 { height: 92px; background: var(--hp-yellow-dark); }
+.pb-10 { height: 80px; background: var(--hp-green-dark); }
+.pb-5 { height: 60px; width: 20px; background: #f4f4f0; color: var(--ink); text-shadow: none; }
+.pb-2-5 { height: 48px; width: 16px; background: var(--hp-red-dark); }
+.pb-1-25 { height: 40px; width: 14px; background: #6c7680; }
+.plate-sum { font-size: 22px; margin: 4px 0 8px; }
+.plate-bar-label { margin: 14px 2px 6px; }

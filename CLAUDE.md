@@ -77,7 +77,7 @@ js/game/badges.js     9 badges (afgeleid uit historie) + pixel-medailles
 js/views/*.js         schermen (4 tabs): Team = profile (+team: party + spierboek), Train = templates (Vandaag) +
                       active (gevecht, 1 oefening per scherm), Dagboek = history (kalender), Lichaam = body (gewicht/maten) + food;
                       exercises (alle oefeningen, via Team), workout-edit, progress (Dagboek → Progressie),
-                      set-tiles (settegels + bewerkvenster, gedeeld)
+                      set-tiles (settegels + bewerkvenster, gedeeld), plates (schijvencalculator)
 server.js             statische dev-server zonder dependencies
 sw.js                 service worker
 ```

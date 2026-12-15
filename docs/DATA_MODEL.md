@@ -59,6 +59,7 @@ Zie `supabase/schema.sql` voor de tabellen die bij cloud-sync worden gebruikt.
 - `templates[].exercises[].repRange` en `workouts[].exercises[].repRange`: `{ "min": 8, "max": 12 }` → double progression.
 - `workouts[].exercises[].sets[].rir`: 0–3 (3 = "3+"), reps in reserve.
 - `settings.askRir` (bool), `settings.restSound`, `settings.soundVolume`.
+- `settings.barKg` (optioneel): `{ [exerciseId]: kg }`, stanggewicht voor de schijvencalculator; ontbreekt = 20 kg.
 
 ## Voeding (optionele velden via `defaults()`, geen migratie nodig)
 - `foods`: `[{ id, name, brand?, barcode?, per100: { kcal, protein, carbs, fat }, serving?: { label, g }, unit?: 'g'|'ml', source: 'off'|'custom', usedAt, lastGrams }]`

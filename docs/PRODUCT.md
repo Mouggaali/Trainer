@@ -49,6 +49,10 @@ erbij), grote −/+ stappers voor kg en reps, één grote knop "Set n klaar" →
 (−15/+15/overslaan; op dit scherm één smalle regel). "Vorige keer" staat altijd onder het advies. De oefening op het
 scherm staat in `active.cur` en overleeft herladen.
 
+**Schijvencalculator** (`js/views/plates.js`): bij barbell- en Smith-oefeningen is het "KG"-label naast de gewichtstapper
+een knop; die toont per kant welke schijven erop moeten (25/20/15/10/5/2,5/1,25), met een plaatje van de stang. Stang
+20/15/10 kg of geen, onthouden per oefening (`settings.barKg`). Kan het gewicht niet precies, dan staat erbij hoeveel het afwijkt.
+
 Sets bewerken buiten de training (template, afgeronde training) en de detailpagina gebruiken **settegels**
 (`js/views/set-tiles.js`): één vakje per set "kg × reps", tik = bewerkvenster met −/+ stappers, warming-up en verwijderen.
 

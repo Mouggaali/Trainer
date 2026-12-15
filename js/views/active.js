@@ -10,6 +10,7 @@ import { pickExercise, plannedSetsFor, repRangeFor, exerciseNote, editNote } fro
 import { pickRest, restLabel } from './templates.js';
 import { unlockSound } from '../sound.js';
 import { scheduleRestPush, moveRestPush, cancelRestPush } from '../push.js';
+import { usesPlates, openPlates } from './plates.js';
 
 function buildExercise(exerciseId, planned, restSec, repRange = null) {
   const s = getState();
@@ -173,8 +174,11 @@ function exerciseCard(we, ei, a) {
     const prev = last?.sets[si];
     const ph = field === 'kg' ? (prev?.kg ? fmtNum(prev.kg) : '–') : (prev?.reps ?? st.target?.reps ?? '–');
     const val = field === 'kg' ? fmtNum(st.kg) : (st.reps ?? '');
+    const label = field === 'kg' && usesPlates(ex)
+      ? `<button class="step-label step-plates" data-action="wo-plates" data-ex="${ei}" data-set="${si}" aria-label="Schijven berekenen">kg<small>schijven</small></button>`
+      : `<span class="step-label">${lbl}</span>`;
     return `<div class="step-row">
-      <span class="step-label">${lbl}</span>
+      ${label}
       <button class="step-btn" data-action="wo-step" data-field="${field}" data-d="-1" data-ex="${ei}" data-set="${si}" aria-label="Minder ${lbl}">−</button>
       <input class="set-input step-input" inputmode="${field === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" data-input="wo-set" data-live
         data-field="${field}" data-ex="${ei}" data-set="${si}" value="${val}" placeholder="${ph}" aria-label="${lbl}">
@@ -554,6 +558,11 @@ on({
     ]);
     if (v === 'warm') update((s) => { const t = s.active.exercises[ex].sets[set]; t.warmup = !t.warmup; });
     if (v === 'del') { pick = null; rirAsk = null; update((s) => { s.active.exercises[ex].sets.splice(set, 1); }); }
+  },
+  'wo-plates': (el) => {
+    const { ex, set } = ix(el);
+    const we = getState().active.exercises[ex];
+    openPlates(we.exerciseId, we.sets[set]?.kg);
   },
   'wo-add-set': (el) => {
     const ex = Number(el.dataset.ex);
