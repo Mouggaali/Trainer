@@ -60,6 +60,14 @@ Sets bewerken buiten de training (template, afgeronde training) en de detailpagi
 krijgt een melding met advies. Vergelijken gebeurt op de geschatte 1RM van de beste set (eerlijk bij andere kg/reps), maar de
 tekst toont de echte beste sets ("van 100 kg × 8 naar 95 kg × 6"); de gebruiker test zijn 1RM nooit. Een sessie met een set op
 RIR 3+ (bewust licht) telt niet als achteruit. Alle meldingen staan bij Dagboek → Progressie; op Vandaag alleen die van de volgende training.
+
+**Samenvatting na je training** (`js/compare.js`, `showSummary` in `js/views/active.js`): per oefening de beste set tegenover de
+vorige keer dat je hem deed, in echte kg en reps (nooit e1RM), plus de sets per spiergroep van deze week en één trainerstip.
+- ▲ beter: hogere geschatte 1RM, een record, of zwaarder met de doel-reps gehaald (ook als dat minder reps zijn dan vorige keer:
+  dat is juist double progression). Zelfde beste set: de andere sets beslissen (meer reps, zwaarder of een extra set).
+- = gelijk: zelfde sets, verschil ≤ 1%, of zelfde beste set met minder sets.
+- ▼ minder. ~ bewust lichter: het advies was lichter (deload) of een set had RIR 3+. ★ eerste keer.
+
 Badges staan als rij medailles in de trainerkaart (Team).
 
 ## Status

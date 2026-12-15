@@ -414,3 +414,23 @@ button.set-tile:active { transform: translateY(2px); }
 .pb-1-25 { height: 40px; width: 14px; background: #6c7680; }
 .plate-sum { font-size: 22px; margin: 4px 0 8px; }
 .plate-bar-label { margin: 14px 2px 6px; }
+
+/* ---------- Summary after a workout ---------- */
+.sum-title { font: 10px/1.5 var(--font-pixel); margin: 18px 0 6px; text-align: left; }
+.summary > .muted { margin: 0 0 4px; }
+.summary .vol-name { text-align: left; }
+.sum-list { list-style: none; padding: 0; margin: 0; text-align: left; }
+.sum-row { display: flex; align-items: center; gap: 12px; padding: 7px 2px; border-bottom: 2px dotted var(--paper-3); }
+.sum-row:last-child { border-bottom: 0; }
+.sum-mark { flex: none; width: 26px; height: 26px; display: grid; place-items: center; font: 15px/1 Arial, sans-serif; box-shadow: var(--pb-single); background: var(--paper-2); }
+.sum-row.is-up .sum-mark { background: var(--gba-green); color: var(--hp-green-dark); }
+.sum-row.is-down .sum-mark { background: var(--fire-soft); color: var(--hp-red-dark); }
+.sum-row.is-easy .sum-mark, .sum-row.is-new .sum-mark { background: var(--exp-soft); color: var(--exp-dark); }
+.sum-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.sum-name { font-size: 17px; line-height: 1; color: var(--muted); }
+.sum-sets { font-size: 21px; line-height: 1; }
+.sum-diff { color: var(--ink-2); }
+.sum-row.is-up .sum-diff { color: var(--hp-green-dark); }
+.sum-row.is-down .sum-diff { color: var(--hp-red-dark); }
+.summary .vol-tip { text-align: left; }
+.summary .sheet-actions { margin-top: 16px; }

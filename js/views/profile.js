@@ -3,13 +3,11 @@ import { esc, on, go, icon, fmtVolume, confirmDialog, toast, sheetPromise } from
 import { barChart } from '../charts.js';
 import { weeklyStats, weekStreak } from '../stats.js';
 import { REST_OPTIONS, restLabel } from './templates.js';
-import { renderTrainerCard, renderTeamParty } from './team.js';
+import { renderTrainerCard, renderTeamParty, volumeRows } from './team.js';
 import { pushStatus, enablePush, disablePush } from '../push.js';
 import { SOUNDS, previewSound } from '../sound.js';
 import { syncInfo, statusText, setNewPassword, syncNow, logout, deleteAccount } from '../sync.js';
 import { volumeReport } from '../volume.js';
-import { computeTeam } from '../game/xp.js';
-import { monsterSprite } from '../game/monsters.js';
 
 let volWeek = 0; // 0 = this week, 1 = last week
 
@@ -44,26 +42,13 @@ export function renderProfile() {
     ${volumeCard()}`;
 }
 
-const fmtSets = (n) => String(Math.round(n * 2) / 2).replace('.', ',');
-
 /** Hard working sets per muscle group this week vs the 10–20 growth zone (js/volume.js). */
 function volumeCard() {
   const { rows, tips } = volumeReport(volWeek);
-  const forms = new Map(computeTeam().team.map((t) => [t.muscle, t.form]));
-  const list = rows.map((r) => {
-    const scale = r.max * 1.25;
-    const p = (v) => Math.min(100, (v / scale) * 100);
-    return `<div class="vol-row is-${r.status}">
-      <span class="vol-sprite">${monsterSprite(r.muscle, forms.get(r.muscle) || 0, 28, 'sprite')}</span>
-      <span class="vol-name">${esc(r.muscle)}</span>
-      <div class="vol-bar"><span class="vol-zone" style="left:${p(r.min)}%;width:${p(r.max) - p(r.min)}%"></span><i style="width:${p(r.sets)}%"></i></div>
-      <span class="vol-num">${fmtSets(r.sets)}<small>/${r.min}–${r.max}</small></span>
-    </div>`;
-  }).join('');
   return `<section class="card">
     <div class="card-head"><div><h2>Sets per spiergroep</h2><div class="muted small">Harde werksets · hulpspier telt half</div></div></div>
     <div class="segmented">${['Deze week', 'Vorige week'].map((l, i) => `<button class="${i === volWeek ? 'on' : ''}" data-action="vol-week" data-w="${i}">${l}</button>`).join('')}</div>
-    <div class="vol-list">${list}</div>
+    ${volumeRows(rows)}
     <div class="dialog-box vol-tip">${tips.map(esc).join('<br>')}</div>
   </section>`;
 }

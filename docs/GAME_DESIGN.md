@@ -42,7 +42,7 @@ na 8 weken Borst/Benen ±Lv18, niet-getrainde groepen ±Lv8. Lv36 ≈ 6–7 maan
   (sets deze week / 20), evolutielijn, XP-regels, bijnaam.
 - Training: `+10 EXP.`-popup bij elke werkset (`xpPop`), "MAX deze week" boven de cap.
 - Na afronden: `dialogSequence` (FireRed-tekstvak): EXP per monster met animerende balk → level-up →
-  evolutie → daarna de bestaande samenvatting. "Overslaan" slaat de reeks over.
+  evolutie → daarna de samenvatting (vergelijking met vorige keer + sets deze week). "Overslaan" slaat de reeks over.
 - Geluid (`sfx` in `js/ui.js`, eigen chiptune, respecteert `settings.sound`).
 - Rustbalk toont de volgende set (oefening · kg × reps · set x van y); scherm blijft aan tijdens een training
   (Wake Lock, `settings.keepAwake`). Live Activities kunnen niet vanuit een web-app; wel een pushmelding op het vergrendelscherm

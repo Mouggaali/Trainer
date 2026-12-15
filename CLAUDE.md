@@ -66,6 +66,7 @@ js/progression.js     gewichtsadvies-algoritme + e1RM
 js/stats.js           weekstatistieken, volume, streaks, records
 js/volume.js          sets per spiergroep per week vs groeizone (10–20) + trainerstips
 js/trends.js          trainersmeldingen: oefening gaat achteruit (3 sessies) of staat stil (4 sessies)
+js/compare.js         samenvatting na training: per oefening beter/gelijk/minder dan vorige keer (echte sets)
 js/nutrition.js       voedingsdoelen (Mifflin-St Jeor, macro's) + wekelijks slim caloriedoel
 js/food-api.js        Open Food Facts (barcode/zoeken) + camerascanner (barcode-detector polyfill, lazy)
 js/charts.js          barChart / lineChart (SVG)

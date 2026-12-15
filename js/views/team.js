@@ -219,3 +219,20 @@ on({
   },
 });
 
+const fmtSets = (n) => String(Math.round(n * 2) / 2).replace('.', ',');
+
+/** Bars "sets this week vs growth zone" per muscle; rows from volumeReport() (js/volume.js). */
+export function volumeRows(rows) {
+  const forms = new Map(computeTeam().team.map((t) => [t.muscle, t.form]));
+  const html = rows.map((r) => {
+    const scale = r.max * 1.25;
+    const p = (v) => Math.min(100, (v / scale) * 100);
+    return `<div class="vol-row is-${r.status}">
+      <span class="vol-sprite">${monsterSprite(r.muscle, forms.get(r.muscle) || 0, 28, 'sprite')}</span>
+      <span class="vol-name">${esc(r.muscle)}</span>
+      <div class="vol-bar"><span class="vol-zone" style="left:${p(r.min)}%;width:${p(r.max) - p(r.min)}%"></span><i style="width:${p(r.sets)}%"></i></div>
+      <span class="vol-num">${fmtSets(r.sets)}<small>/${r.min}–${r.max}</small></span>
+    </div>`;
+  }).join('');
+  return `<div class="vol-list">${html}</div>`;
+}

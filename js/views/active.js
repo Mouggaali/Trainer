@@ -3,9 +3,11 @@ import { esc, on, go, icon, fmtNum, fmtElapsed, fmtDate, fmtDuration, fmtVolume,
 import { setXpPreview, workoutGains, computeTeam, XP } from '../game/xp.js';
 import { newBadges, badgeSvg } from '../game/badges.js';
 import { monsterSprite, monsterName } from '../game/monsters.js';
-import { expBar, pct } from './team.js';
+import { expBar, pct, volumeRows } from './team.js';
+import { compareWorkout, setText } from '../compare.js';
+import { volumeReport } from '../volume.js';
 import { recommend, incrementFor } from '../progression.js';
-import { bestE1rm, workoutVolume, workoutSetCount, workoutPrs } from '../stats.js';
+import { workoutVolume, workoutSetCount, workoutPrs } from '../stats.js';
 import { pickExercise, plannedSetsFor, repRangeFor, exerciseNote, editNote } from './exercises.js';
 import { pickRest, restLabel } from './templates.js';
 import { unlockSound } from '../sound.js';
@@ -440,12 +442,24 @@ async function playGains(w) {
   await dialogSequence(steps);
 }
 
+const MARKS = { up: ['▲', 'Beter'], same: ['=', 'Gelijk'], down: ['▼', 'Minder'], easy: ['~', 'Bewust lichter'], new: ['★', 'Nieuw'] };
+
+function compareRow(r) {
+  const [mark, label] = MARKS[r.kind];
+  return `<li class="sum-row is-${r.kind}">
+    <span class="sum-mark" role="img" aria-label="${label}">${mark}</span>
+    <span class="sum-main"><span class="sum-name">${esc(getExercise(r.id).name)}</span>
+      <span class="sum-sets">${setText(r.best)} <span class="sum-diff">(${r.diff})</span></span></span>
+    ${r.pr ? `<span class="pr-badge">${icon('trophy')} Record</span>` : ''}
+  </li>`;
+}
+
 async function showSummary(w) {
   await playGains(w);
-  const prs = w.prs.map((id) => `<li>${icon('trophy')} ${esc(getExercise(id).name)} <span class="muted">· ${fmtNum(bestE1rm(w.exercises.find((e) => e.exerciseId === id).sets), 1)} kg e1RM</span></li>`).join('');
+  const rows = compareWorkout(w);
+  const { rows: volume, tips } = volumeReport(0, getState(), w.startedAt);
   const { result } = sheetPromise(`
     <div class="summary">
-      <div class="summary-emoji">💪</div>
       <h3 class="sheet-title">Training voltooid!</h3>
       <p class="muted">${esc(w.name)} · ${fmtDate(w.startedAt, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <div class="stat-grid stat-grid-3">
@@ -453,7 +467,10 @@ async function showSummary(w) {
         <div class="stat"><div class="stat-label">Volume</div><div class="stat-val">${fmtVolume(workoutVolume(w))}</div></div>
         <div class="stat"><div class="stat-label">Sets</div><div class="stat-val">${workoutSetCount(w)}</div></div>
       </div>
-      ${prs ? `<h4 class="pr-title">Nieuwe records</h4><ul class="pr-list">${prs}</ul>` : ''}
+      ${rows.length ? `<h4 class="sum-title">Vergeleken met vorige keer</h4><ul class="sum-list">${rows.map(compareRow).join('')}</ul>` : ''}
+      <h4 class="sum-title">Sets deze week</h4>
+      ${volumeRows(volume)}
+      <div class="dialog-box vol-tip">${esc(tips[0])}</div>
       <div class="sheet-actions">
         <button class="btn btn-primary btn-block" data-action="sheet-resolve" data-value="detail">Bekijk details</button>
         <button class="btn btn-secondary btn-block" data-action="sheet-resolve" data-value="">Sluiten</button>
