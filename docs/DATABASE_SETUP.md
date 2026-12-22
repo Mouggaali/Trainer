@@ -60,8 +60,14 @@ Daarna op je iPhone: open de link in Safari → Deel → **Zet op beginscherm**.
   Let op: de gepubliceerde website bevat de key wel (elke browser-app moet hem kunnen lezen); dat is
   waar publishable keys voor bedoeld zijn — Row Level Security beschermt de data.
 - Sync-logica: `js/sync.js`. Lokaal blijft de bron; elke wijziging wordt na 1,5 s geüpload, bij openen /
-  terugkeren naar de app wordt de cloudversie opgehaald. Conflict = nieuwste `modifiedAt` wint.
-  Dagelijks een snapshot in `app_state_backups`.
+  terugkeren naar de app wordt de cloudversie opgehaald.
+- **Twee apparaten**: wijzigingen worden per onderdeel samengevoegd (`js/merge.js`: per training, maaltijd, weging,
+  template, instelling), met `trainer.base` (vingerafdruk van de laatst geziene cloudversie) om te zien wie wat wijzigde of
+  wiste. Zelfde onderdeel op beide bewerkt → nieuwste `modifiedAt` wint en de andere versie gaat naar `app_state_backups`;
+  bewerken wint van wissen. Zonder `trainer.base` telt niets als gewist: alles blijft bewaard.
+- Uploaden vervangt alleen de cloudversie die dit apparaat kent (`update … where updated_at = rev`); was een ander
+  apparaat eerder, dan eerst ophalen en samenvoegen. Tests: `tests/sync.spec.js` (nagebootste cloud).
+- Back-ups: dagelijks een snapshot in `app_state_backups`.
 - **Inloggen is verplicht**: zonder sessie toont de app alleen het inlogscherm (`js/views/login.js`,
   gate = `gateState()` in `js/sync.js`). Een opgeslagen sessie (`localStorage['trainer.auth']`) houdt de app
   open, ook offline. **Uitloggen** uploadt eerst alles (mislukt dat → niet uitloggen) en wist daarna de

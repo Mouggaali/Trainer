@@ -58,13 +58,15 @@ css/styles.css        alle styling (dark theme, mobile-first)
 js/app.js             router (hash), event-delegatie, ticker (rusttimer/klok), tabbar
 js/store.js           state, opslag, seed-data, queries (exerciseSessions, allExercises, ...)
 js/sync.js            Supabase login (e-mail + wachtwoord) + push/pull van de state
+js/merge.js           samenvoegen van twee apparaten per onderdeel (3-way merge, gebruikt door sync.js)
 js/sound.js           einde-rust-geluiden (zelf gesynthetiseerd, WAV via <audio>, iOS audioSession 'transient' = mengt met muziek)
 js/push.js            Web Push: abonnement + rest_timers plannen/verplaatsen/annuleren
 js/vendor/            zelf-gehoste libraries (supabase.js, barcode-detector.js, zxing_reader.wasm) — niet bewerken
 js/config.js          GEGENEREERD, gitignored (Supabase URL + publishable key)
-js/progression.js     gewichtsadvies-algoritme + e1RM
+js/progression.js     gewichtsadvies-algoritme (recommend), bijsturen tijdens de training (adjustNext) + e1RM
 js/stats.js           weekstatistieken, volume, streaks, records
-js/volume.js          sets per spiergroep per week vs groeizone (10–20) + trainerstips
+js/coach.js           lichte week (plannen/voorstellen) + advise(): gewichtsadvies per oefening incl. lichte week — gebruik dit in views
+js/volume.js          sets per spiergroep per week vs groeizone (10–20) + trainerstips + schemavoorstel (planProposal)
 js/trends.js          trainersmeldingen: oefening gaat achteruit (3 sessies) of staat stil (4 sessies)
 js/compare.js         samenvatting na training: per oefening beter/gelijk/minder dan vorige keer (echte sets)
 js/nutrition.js       voedingsdoelen (Mifflin-St Jeor, macro's) + wekelijks slim caloriedoel
@@ -111,6 +113,8 @@ npm test                                           # alle tests (iPhone/WebKit +
   geen echte Supabase), Open Food Facts gemockt met vaste producten, en elke test faalt bij console-fouten of
   CSP-overtredingen. Seed-data via `test.use({ seed: seedState({...}) })`.
 - GitHub Actions draait de tests vóór elke deploy (`needs: test`); faalt er één, dan blijft de vorige versie live.
+- `tests/layout.spec.js` controleert dat niets buiten zijn vak steekt (320/375/393px, lange namen, grote getallen). Nieuw scherm of
+  venster → daar toevoegen. Vermijd `white-space: nowrap` op tekst van wisselende lengte.
 - Na een nieuwe feature: test toevoegen in `tests/`. npm is alleen voor tests — de app zelf heeft geen build-stap.
 
 ## Belangrijk

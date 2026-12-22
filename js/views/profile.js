@@ -1,5 +1,5 @@
 import { getState, update, exportData, importData, resetData } from '../store.js';
-import { esc, on, go, icon, fmtVolume, confirmDialog, toast, sheetPromise } from '../ui.js';
+import { esc, on, go, icon, fmtVolume, confirmDialog, toast, sheetPromise, fmtNum } from '../ui.js';
 import { barChart } from '../charts.js';
 import { weeklyStats, weekStreak } from '../stats.js';
 import { REST_OPTIONS, restLabel } from './templates.js';
@@ -7,7 +7,7 @@ import { renderTrainerCard, renderTeamParty, volumeRows } from './team.js';
 import { pushStatus, enablePush, disablePush } from '../push.js';
 import { SOUNDS, previewSound } from '../sound.js';
 import { syncInfo, statusText, setNewPassword, syncNow, logout, deleteAccount } from '../sync.js';
-import { volumeReport } from '../volume.js';
+import { volumeReport, planProposal, applyProposal, snoozeProposal } from '../volume.js';
 
 let volWeek = 0; // 0 = this week, 1 = last week
 
@@ -50,7 +50,23 @@ function volumeCard() {
     <div class="segmented">${['Deze week', 'Vorige week'].map((l, i) => `<button class="${i === volWeek ? 'on' : ''}" data-action="vol-week" data-w="${i}">${l}</button>`).join('')}</div>
     ${volumeRows(rows)}
     <div class="dialog-box vol-tip">${tips.map(esc).join('<br>')}</div>
+    ${volWeek ? '' : proposalHtml()}
   </section>`;
+}
+
+const setsTxt = (n) => fmtNum(Math.round(n * 2) / 2);
+
+/** One concrete change to the templates when they give a muscle too few sets (planProposal). */
+function proposalHtml() {
+  const p = planProposal();
+  if (!p) return '';
+  return `<div class="plan-tip">
+    <h3>Schema verbeteren</h3>
+    <p class="small">Je schema geeft ${esc(p.muscle)} ongeveer ${setsTxt(p.sets)} ${p.sets === 1 ? 'set' : 'sets'} per week, het minimum is ${p.min}.
+      ${p.isNew ? `Zet <b>${esc(p.exerciseName)}</b> (${p.add} sets) in` : `Doe ${p.add} sets extra <b>${esc(p.exerciseName)}</b> op`} <b>${esc(p.templateName)}</b>.</p>
+    <div class="btn-row"><button class="btn btn-primary btn-sm" data-action="plan-apply">Voeg ${p.add} sets toe</button>
+      <button class="btn btn-secondary btn-sm" data-action="plan-snooze" data-m="${esc(p.muscle)}">Niet nu</button></div>
+  </div>`;
 }
 
 export function renderSettings() {
@@ -186,6 +202,13 @@ on({
     if (!(await confirmDialog('Uitloggen?', 'Je data blijft veilig in de cloud en wordt van dit apparaat gewist. Log opnieuw in om alles terug te krijgen.', 'Uitloggen'))) return;
     busy(el, logout);
   },
+  'plan-apply': () => {
+    const p = planProposal();
+    if (!p) return;
+    applyProposal(p);
+    toast(`${p.add} sets ${p.exerciseName} toegevoegd aan ${p.templateName}`);
+  },
+  'plan-snooze': (el) => snoozeProposal(el.dataset.m),
   'vol-week': (el) => { volWeek = Number(el.dataset.w); go(location.hash); },
   'set-name': (el) => update((s) => { s.profile.name = el.value; }, { silent: true }),
   'set-goal': (el) => update((s) => { s.settings.weeklyGoal = Number(el.value); }),

@@ -434,3 +434,40 @@ button.set-tile:active { transform: translateY(2px); }
 .sum-row.is-down .sum-diff { color: var(--hp-red-dark); }
 .summary .vol-tip { text-align: left; }
 .summary .sheet-actions { margin-top: 16px; }
+
+/* ---------- Trainer actions: adjust the next set, light week, change the templates ---------- */
+.adjust-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 10px; background: #fcf0b8; box-shadow: var(--pb-single); font-size: 19px; line-height: 1.1; color: var(--ink); }
+.adjust-row > span { flex: 1; min-width: 0; }
+.adjust-row .btn { flex: none; min-height: 44px; }
+.light-card { --frame: var(--hp-yellow); }
+.plan-tip { margin-top: 14px; padding-top: 12px; border-top: 2px dotted var(--paper-3); }
+.light-card .btn, .plan-tip .btn { min-height: 44px; }
+
+/* ---------- Nothing sticks out of its box (tests/layout.spec.js) ---------- */
+/* Long names and links break instead of running over the edge; break-word never splits a word that fits on a line. */
+#view, .sheet { overflow-wrap: break-word; }
+.ex-link, .ex-note > span, .hero-name, .alert-text, .dag-name, .set-lines, .row-between > * { min-width: 0; }
+.ex-link, .hero-name { overflow-wrap: anywhere; }
+.ex-note > span { flex: 1; }
+.hero-head .icon-btn, .ex-head .icon-btn, .ex-head .chip { flex: none; }
+/* Advice: may take several lines, icon in front. */
+.rec-pill { max-width: calc(100% - 4px); white-space: normal; line-height: 1.5; }
+.rec-pill .ic { flex: none; }
+.rec-chip { min-width: 0; }
+.rec-load { white-space: nowrap; }
+.pv-row .rec-pill { max-width: 48%; }
+.card-head { flex-wrap: wrap; }
+.card-head > div:first-child { min-width: 0; }
+.big-num { max-width: 100%; }
+.pr-row > span { min-width: 0; }
+.pr-row > span:last-child { flex: none; max-width: 65%; text-align: right; }
+.sum-main { grid-template-columns: minmax(0, 1fr); }
+.sum-row .pr-badge { flex: none; }
+.hist-ex-row span:first-child { min-width: 0; }
+.hist-ex-row span:last-child { flex: none; }
+.food-actions .btn { min-width: 0; }
+@media (max-width: 350px) {
+  .party-grid .party-slot { padding-left: 14px; }
+  .party-grid .type-badge { font-size: 6px; padding-left: 3px; padding-right: 3px; }
+  .food-actions .btn { padding-left: 6px; padding-right: 6px; font-size: 8px; }
+}

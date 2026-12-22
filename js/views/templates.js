@@ -1,6 +1,7 @@
-import { getState, update, uid, getExercise, exerciseSessions, templateLastPerformed, onClear } from '../store.js';
+import { getState, update, uid, getExercise, templateLastPerformed, onClear } from '../store.js';
 import { esc, on, go, icon, relDays, sheetPromise, choose, confirmDialog, toast, num, fmtNum, fmtElapsed, fmtDate, setLabel, closeSheet } from '../ui.js';
-import { recommend, incrementFor } from '../progression.js';
+import { incrementFor } from '../progression.js';
+import { advise, lightWeekStatus, lightWeekAdvice, planLightWeek, snoozeLightWeek } from '../coach.js';
 import { setTiles, editSet } from './set-tiles.js';
 import { trendAlerts } from '../trends.js';
 import { alertsCard } from './progress.js';
@@ -31,6 +32,25 @@ const nextTemplateId = () => rotation()[0]?.id || null;
 
 const muscleChips = (t) => [...new Set(t.exercises.map((e) => getExercise(e.exerciseId).muscle))].filter((m) => TEAM.includes(m));
 
+/** Light week: running, planned, or the trainer's suggestion to take one. */
+function lightWeekCard() {
+  const st = lightWeekStatus();
+  if (st) {
+    return `<section class="card light-card">
+      <h2>${st === 'now' ? 'Lichte week' : 'Lichte week gepland'}</h2>
+      <p class="muted small">${st === 'now' ? 'Elke training deze week: ongeveer 10% minder gewicht en de helft van de sets. Volgende week ga je verder waar je was.' : 'Hij begint maandag. Deze week train je gewoon door.'}</p>
+      <button class="btn btn-secondary btn-block" data-action="light-off">${st === 'now' ? 'Lichte week stoppen' : 'Niet doen'}</button>
+    </section>`;
+  }
+  const why = lightWeekAdvice();
+  return why ? `<section class="card light-card">
+      <h2>Tijd voor een lichte week</h2>
+      <p class="muted small">${esc(why)}</p>
+      <div class="btn-row"><button class="btn btn-primary btn-sm" data-action="light-plan">Lichte week plannen</button>
+        <button class="btn btn-secondary btn-sm" data-action="light-snooze">Niet nu</button></div>
+    </section>` : '';
+}
+
 /** Train tab ("Vandaag"): the week as a route, one big card for the next training, the rest small below. */
 export function renderHome() {
   const s = getState();
@@ -41,6 +61,7 @@ export function renderHome() {
   const forms = Object.fromEntries(computeTeam(s).team.map((t) => [t.muscle, t.form]));
   const next = s.templates.find((t) => t.id === nextId);
   const streak = weekStreak();
+  const light = lightWeekCard();
 
   const active = s.active ? `
     <div class="card active-card" data-action="go" data-href="#/active" role="button" tabindex="0">
@@ -90,9 +111,12 @@ export function renderHome() {
       <div class="row-between"><h2>Route deze week</h2><span class="goal-chip ${days.size >= goal ? 'is-done' : ''}">${days.size}/${goal}</span></div>
       <div class="week-strip">${DAYS.map((d, i) => `<div class="wd ${days.has(i) ? 'on' : ''} ${i === today ? 'today' : ''}"><span>${d}</span><i>${days.has(i) ? icon('check') : i === today ? '!' : ''}</i></div>`).join('<b class="wd-path"></b>')}</div>
       <div class="muted small">${streak ? `Reeks: ${streak} ${streak === 1 ? 'week' : 'weken'} op rij je weekdoel gehaald` : `Doel: ${goal} trainingen per week`}</div>
+      ${light ? '' : `<button class="link-btn" data-action="light-plan">Lichte week plannen ${icon('chevronRight')}</button>`}
     </section>
+    ${lightWeekStatus() ? light : ''}
 
     ${hero || '<p class="empty-state">Nog geen templates. Maak er een aan of start een lege training.</p>'}
+    ${lightWeekStatus() ? '' : light}
 
     <div class="section-head">
       <h2 class="section-title">Andere trainingen</h2>
@@ -111,8 +135,8 @@ function previewSheet(id) {
   const last = templateLastPerformed(id);
   const rows = t.exercises.map((te) => {
     const ex = getExercise(te.exerciseId);
-    const rec = recommend(ex, exerciseSessions(te.exerciseId), te.sets, te.repRange);
-    const work = te.sets.filter((x) => !x.warmup).length;
+    const { rec, planned } = advise(te.exerciseId, te.sets, te.repRange);
+    const work = planned.filter((x) => !x.warmup).length;
     const cls = { increase: 'up', reps: 'up', hold: 'hold', deload: 'down', new: 'new' }[rec.type];
     const ic = { increase: 'trendUp', reps: 'trendUp', hold: 'equal', deload: 'trendDown', new: 'sparkle' }[rec.type];
     const range = te.repRange ? ` · ${te.repRange.min}–${te.repRange.max} reps` : '';
@@ -301,5 +325,15 @@ on({
     draft = null;
     go('#/workout');
   },
+  'light-plan': async () => {
+    const v = await choose('Lichte week plannen', 'Een week met ongeveer 10% minder gewicht en de helft van de sets. Zo herstel je en kun je daarna weer zwaarder.', [
+      { label: 'Deze week', value: 'now', style: 'btn-primary' },
+      { label: 'Volgende week', value: 'next' },
+      { label: 'Annuleren', value: '' },
+    ]);
+    if (v) { planLightWeek(v); toast(v === 'now' ? 'Lichte week staat aan' : 'Lichte week begint maandag'); }
+  },
+  'light-off': () => planLightWeek(null),
+  'light-snooze': () => snoozeLightWeek(),
   'wo-start-empty': () => startWorkout(null),
 });

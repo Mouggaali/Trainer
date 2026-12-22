@@ -39,7 +39,9 @@ Tijdstippen zijn epoch-milliseconden; datums van metingen zijn `YYYY-MM-DD`.
 
 ## Andere localStorage-keys
 - `trainer.auth` — Supabase-sessie (supabase-js `storageKey`); aanwezig = ingelogd, app open.
-- `trainer.sync` — sync-meta (`linkedUser`, `lastSyncedAt`, `dirty`, `lastBackupDay`).
+- `trainer.sync` — sync-meta (`linkedUser`, `lastSyncedAt`, `rev` = `updated_at` van de laatst geziene cloudversie, `dirty`, `lastBackupDay`).
+- `trainer.base` — vingerafdruk (hash per onderdeel) van die cloudversie, voor het samenvoegen (`js/merge.js`).
+  Nieuwe lijst met id's in de state → ook toevoegen aan `LISTS` in `js/merge.js`, anders wordt hij als één geheel gesynct.
 
 ## Meetpunten (`MEASURE_PARTS` in `js/views/body.js`)
 Enkel: `neck`, `shoulders`, `chest`, `waist`, `hips`, `bodyfat` (%).
@@ -59,6 +61,9 @@ Zie `supabase/schema.sql` voor de tabellen die bij cloud-sync worden gebruikt.
 - `templates[].exercises[].repRange` en `workouts[].exercises[].repRange`: `{ "min": 8, "max": 12 }` → double progression.
 - `workouts[].exercises[].sets[].rir`: 0–3 (3 = "3+"), reps in reserve.
 - `settings.askRir` (bool), `settings.restSound`, `settings.soundVolume`.
+- `settings.lightWeek`: maandag (`YYYY-MM-DD`) van de laatst geplande lichte week; `settings.lightSnooze`: tot wanneer geen voorstel.
+- `settings.planSnooze`: `{ [spiergroep]: 'YYYY-MM-DD' }`, tot wanneer geen schemavoorstel. `workouts[].light` / `active.light`: training in een lichte week.
+- `active.exercises[].adjusted`: gebruiker nam een voorstel tijdens de training over (gaat niet mee naar `workouts`).
 - `settings.barKg` (optioneel): `{ [exerciseId]: kg }`, stanggewicht voor de schijvencalculator; ontbreekt = 20 kg.
 
 ## Voeding (optionele velden via `defaults()`, geen migratie nodig)

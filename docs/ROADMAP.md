@@ -16,7 +16,8 @@
 6. Superset-ondersteuning. ~~Notities per oefening~~ — gebouwd.
 7. ~~Afgeronde trainingen achteraf bewerken~~ — gebouwd (`#/workout-edit/:id`).
 8. ~~Push-notificatie bij einde rust~~ — gebouwd.
-9. Plate calculator (welke schijven op de stang).
+9. ~~Plate calculator~~ — gebouwd.
+10. ~~Advies na een pauze, bijsturen tijdens de training, lichte week, schemavoorstel~~ — gebouwd (dec 2026).
 
 ## Voeding — vervolg
 - Foto van je maaltijd met AI (Claude via Supabase Edge Function, API-sleutel als Supabase-secret; ~1–3 cent/foto).

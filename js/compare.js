@@ -58,7 +58,7 @@ export function compareSets(e, prevSets, isPr = false) {
 export function compareWorkout(w) {
   return w.exercises.map((e) => {
     const prev = exerciseSessions(e.exerciseId)
-      .find((x) => x.workoutId !== w.id && x.date < w.startedAt && workingSets(x.sets).length);
+      .find((x) => x.workoutId !== w.id && x.date < w.startedAt && (!x.light || w.light) && workingSets(x.sets).length);
     const pr = (w.prs || []).includes(e.exerciseId);
     const c = compareSets(e, prev?.sets, pr);
     return c && { id: e.exerciseId, pr, ...c };

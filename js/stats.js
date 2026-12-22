@@ -16,14 +16,17 @@ export function workoutSetCount(w) {
   return w.exercises.reduce((a, e) => a + workingSets(e.sets).length, 0);
 }
 
-/** Last `n` weeks (oldest first): [{ start, count, volume }] */
+/** Last `n` weeks (oldest first): [{ start, count, volume, light }] light = a workout of a planned light week */
 export function weeklyStats(n = 8) {
   const now = startOfWeek(Date.now());
-  const weeks = Array.from({ length: n }, (_, i) => ({ start: now - (n - 1 - i) * WEEK, count: 0, volume: 0 }));
+  const weeks = Array.from({ length: n }, (_, i) => ({
+    start: startOfWeek(now - (n - 1 - i) * WEEK + WEEK / 14), // + 12 h: a week with a clock change is an hour off
+    count: 0, volume: 0, light: false,
+  }));
   for (const w of getState().workouts) {
     const ws = startOfWeek(w.startedAt);
     const wk = weeks.find((x) => x.start === ws);
-    if (wk) { wk.count++; wk.volume += workoutVolume(w); }
+    if (wk) { wk.count++; wk.volume += workoutVolume(w); wk.light ||= !!w.light; }
   }
   return weeks;
 }

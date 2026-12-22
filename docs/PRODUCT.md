@@ -68,6 +68,9 @@ vorige keer dat je hem deed, in echte kg en reps (nooit e1RM), plus de sets per 
 - = gelijk: zelfde sets, verschil ≤ 1%, of zelfde beste set met minder sets.
 - ▼ minder. ~ bewust lichter: het advies was lichter (deload) of een set had RIR 3+. ★ eerste keer.
 
+**Bijsturen, lichte week en schema** (regels: TRAINING_PRINCIPLES.md): na een set kan de trainer de volgende sets zwaarder of lichter
+voorstellen ("Pas aan"); op Vandaag plan je een lichte week (of de trainer stelt hem voor); op Team zet "Voeg 2 sets toe" sets in je template.
+
 Badges staan als rij medailles in de trainerkaart (Team).
 
 ## Status

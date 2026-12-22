@@ -1,7 +1,7 @@
-import { getState, update, allExercises, exerciseSessions } from '../store.js';
+import { getState, update, allExercises } from '../store.js';
 import { esc, on, icon, sheetPromise, toast, fmtNum, rerender } from '../ui.js';
 import { computeTeam, WEEK_SET_CAP, EVOLVE_AT, XP, TEAM } from '../game/xp.js';
-import { recommend } from '../progression.js';
+import { advise } from '../coach.js';
 import { plannedSetsFor, repRangeFor } from './exercises.js';
 import { MONSTERS, monsterSprite, monsterName } from '../game/monsters.js';
 import { trainedExercises } from '../stats.js';
@@ -67,7 +67,7 @@ function spierboek(muscle) {
     const n = counts.get(e.id);
     let pill = '<span class="rec-pill rec-pill-new">Nieuw</span>';
     if (n) {
-      const rec = recommend(e, exerciseSessions(e.id), plannedSetsFor(e.id), repRangeFor(e.id));
+      const rec = advise(e.id, plannedSetsFor(e.id), repRangeFor(e.id)).rec;
       const top = rec.sets.filter((x) => !x.warmup).reduce((a, x) => (!a || (x.kg || 0) > (a.kg || 0) ? x : a), null);
       const arrow = { up: '↑', hold: '=', down: '↓', new: '★' }[REC_CLS[rec.type] || 'new'];
       const load = top?.kg ? `${fmtNum(top.kg)} × ${top.reps ?? '?'}` : top?.reps ? `${top.reps} reps` : esc(rec.title);

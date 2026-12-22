@@ -2,7 +2,8 @@ import { allExercises, getExercise, update, uid, exerciseSessions, getState } fr
 import { MUSCLES, EQUIPMENT, slug } from '../exercise-library.js';
 import { esc, on, go, sheetPromise, closeSheet, icon, fmtNum, fmtDate, toast, num, confirmDialog, setLabel } from '../ui.js';
 import { lineChart } from '../charts.js';
-import { recommend, workingSets } from '../progression.js';
+import { workingSets } from '../progression.js';
+import { advise } from '../coach.js';
 import { bestE1rm, exerciseRecords, trainedExercises, setVolume } from '../stats.js';
 
 let query = '';
@@ -52,7 +53,8 @@ export function plannedSetsFor(exerciseId) {
     const te = t.exercises.find((e) => e.exerciseId === exerciseId);
     if (te) return te.sets;
   }
-  const last = exerciseSessions(exerciseId)[0];
+  const all = exerciseSessions(exerciseId);
+  const last = all.find((s) => !s.light) || all[0]; // a light week has fewer sets on purpose
   if (last) return last.sets.filter((s) => s.done).map((s) => ({ kg: s.kg, reps: s.target?.reps ?? s.reps, warmup: s.warmup }));
   return [{ kg: null, reps: 10 }, { kg: null, reps: 10 }, { kg: null, reps: 10 }];
 }
@@ -110,7 +112,7 @@ export function renderExerciseDetail(id) {
     y: weighted ? Math.round(bestE1rm(s.sets) * 10) / 10 : Math.max(0, ...workingSets(s.sets).map((x) => x.reps || 0)),
   })).filter((p) => p.y > 0);
   const range = repRangeFor(id);
-  const next = recommend(ex, sessions, plannedSetsFor(id), range);
+  const next = advise(id, plannedSetsFor(id), range).rec;
   const note = exerciseNote(id);
   const firstNext = next.sets.filter((s) => !s.warmup).reduce((a, x) => (!a || (x.kg || 0) > (a.kg || 0) ? x : a), null);
 

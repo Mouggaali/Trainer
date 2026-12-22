@@ -20,7 +20,7 @@ const setTxt = (sc) => (sc.bw ? `${sc.set.reps} reps` : `${kgTxt(sc.set.kg)} kg 
 
 /** Alert for one exercise, or null. kind: 'down' | 'stall'. */
 export function exerciseTrend(exerciseId, now = Date.now()) {
-  const sessions = exerciseSessions(exerciseId); // newest first
+  const sessions = exerciseSessions(exerciseId).filter((s) => !s.light); // newest first
   if (sessions.length < 3 || now - sessions[0].date > RECENT) return null;
   const sc = sessions.slice(0, 4).map((s) => score(s.sets));
   const v = sc.map((x) => x.v);

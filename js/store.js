@@ -95,6 +95,9 @@ function migrate(data) {
   return out;
 }
 
+/** A copy from outside (cloud, backup) in the current shape: missing fields filled in, markup stripped. */
+export const normalizeState = migrate;
+
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
@@ -166,13 +169,13 @@ export function finishedWorkouts() {
   return [...state.workouts].sort((a, b) => b.startedAt - a.startedAt);
 }
 
-/** Sessions of one exercise, newest first: { workoutId, date, sets, targetSets } */
+/** Sessions of one exercise, newest first: { workoutId, date, sets, targetSets, light } */
 export function exerciseSessions(exerciseId) {
   const out = [];
   for (const w of finishedWorkouts()) {
     const e = w.exercises.find((x) => x.exerciseId === exerciseId);
     if (e && e.sets.some((s) => s.done)) {
-      out.push({ workoutId: w.id, date: w.startedAt, sets: e.sets, targetSets: e.targetSets });
+      out.push({ workoutId: w.id, date: w.startedAt, sets: e.sets, targetSets: e.targetSets, light: !!w.light });
     }
   }
   return out;

@@ -6,7 +6,8 @@ import { monsterSprite, monsterName } from '../game/monsters.js';
 import { expBar, pct, volumeRows } from './team.js';
 import { compareWorkout, setText } from '../compare.js';
 import { volumeReport } from '../volume.js';
-import { recommend, incrementFor } from '../progression.js';
+import { adjustNext, incrementFor } from '../progression.js';
+import { advise, isLightWeek } from '../coach.js';
 import { workoutVolume, workoutSetCount, workoutPrs } from '../stats.js';
 import { pickExercise, plannedSetsFor, repRangeFor, exerciseNote, editNote } from './exercises.js';
 import { pickRest, restLabel } from './templates.js';
@@ -16,9 +17,9 @@ import { usesPlates, openPlates } from './plates.js';
 
 function buildExercise(exerciseId, planned, restSec, repRange = null) {
   const s = getState();
-  const ex = getExercise(exerciseId);
-  const rec = recommend(ex, exerciseSessions(exerciseId), planned, repRange);
-  const auto = s.settings.autoApply && rec.type !== 'new';
+  const { rec, light, planned: todo } = advise(exerciseId, planned, repRange);
+  planned = todo;
+  const auto = (s.settings.autoApply || light) && rec.type !== 'new';
   const sets = planned.map((p, i) => {
     const r = rec.sets[i] || {};
     const kg = auto ? r.kg ?? p.kg : p.kg;
@@ -76,6 +77,7 @@ export async function startWorkout(templateId) {
     name: t ? t.name : 'Training',
     startedAt: Date.now(),
     rest: null,
+    ...(isLightWeek() ? { light: true } : {}),
     exercises: t ? t.exercises.map((te) => buildExercise(te.exerciseId, te.sets, te.restSec, te.repRange)) : [],
   };
   pick = null; say = null; rirAsk = null;
@@ -94,6 +96,28 @@ const REC_UI = {
 function recApplied(we) {
   return we.sets.every((st, i) => st.done || st.warmup || !we.rec.sets[i]
     || (st.kg === we.rec.sets[i].kg && st.reps === we.rec.sets[i].reps));
+}
+
+/** Proposal to change the remaining sets after the last done set (adjustNext), with that set and the next one. */
+function adjustment(we) {
+  const next = we.sets.findIndex((x) => !x.done && !x.warmup);
+  if (next < 1) return null;
+  let i = next - 1;
+  while (i >= 0 && (we.sets[i].warmup || !we.sets[i].done)) i--;
+  if (i < 0) return null;
+  const a = adjustNext(getExercise(we.exerciseId), we.sets[i], we.sets[next], we.repRange, we.rec?.type !== 'deload');
+  return a && { ...a, from: we.sets[i], next: we.sets[next], set: next };
+}
+
+function adjustRow(we, ei) {
+  const a = adjustment(we);
+  if (!a) return '';
+  const why = a.dir === 'up' ? 'Je had 3 of meer reps over.' : `${a.from.reps} reps is ver onder je doel.`;
+  const what = a.kg !== a.next.kg ? `${fmtNum(a.kg)} kg in plaats van ${fmtNum(a.next.kg)} kg` : `${a.reps} reps in plaats van ${a.next.reps ?? a.next.target?.reps}`;
+  return `<div class="adjust-row">
+    <span>${why} Volgende set: <b>${what}</b>.</span>
+    <button class="btn btn-soft btn-sm" data-action="wo-adjust" data-ex="${ei}">Pas aan</button>
+  </div>`;
 }
 
 // Set that just got checked: show the "reps over?" (RIR) chips under it. UI-only, not stored.
@@ -214,17 +238,18 @@ function exerciseCard(we, ei, a) {
       </div>
       ${note ? `<button class="ex-note" data-action="wo-note" data-ex="${ei}">${icon('edit')}<span>${esc(note)}</span></button>` : ''}
       <div class="battle-row">
-        ${r ? `<span class="rec-pill rec-pill-${ui.cls} rec-chip">${icon(ui.icon)}${esc(r.title)}${summary ? ` · ${summary}` : ''}</span>` : '<span></span>'}
+        ${r ? `<span class="rec-pill rec-pill-${ui.cls} rec-chip">${icon(ui.icon)}<span>${esc(r.title)}${summary ? ` · <span class="rec-load">${summary}</span>` : ''}</span></span>` : '<span></span>'}
       </div>
       <div class="pip-row">
         <div class="pips">${pips}<button class="pip pip-add" data-action="wo-add-set" data-ex="${ei}" aria-label="Set toevoegen">+</button></div>
         ${st ? `<button class="link-btn set-opts" data-action="wo-set-menu" data-ex="${ei}" data-set="${si}">Set-opties</button>` : ''}
       </div>
       <div class="prev-line">Vorige keer: ${esc(prevLine)}</div>
-      ${r && r.type !== 'new' && !recApplied(we) ? `<button class="link-btn" data-action="wo-apply-rec" data-ex="${ei}">Advies invullen voor alle sets ${icon('chevronRight')}</button>` : ''}
+      ${r && r.type !== 'new' && !we.adjusted && !recApplied(we) ? `<button class="link-btn" data-action="wo-apply-rec" data-ex="${ei}">Advies invullen voor alle sets ${icon('chevronRight')}</button>` : ''}
       ${st ? `${stepper('kg', 'kg')}${stepper('reps', 'reps')}` : ''}
       ${main}
       ${rirAsk && rirAsk.ex === ei && we.sets[rirAsk.set]?.done ? rirRow(we, ei, rirAsk.set) : ''}
+      ${adjustRow(we, ei)}
     </section>
     <div class="dialog-box battle-say">${line}<i class="dialog-next"></i></div>`;
 }
@@ -312,7 +337,8 @@ function checkLine(ei, si, xp) {
   const target = st.target?.reps;
   const done = we.sets.every((x) => x.done);
   const head = target && st.reps < target
-    ? `Net niet ${target} reps. Hou dit gewicht en probeer het de volgende set opnieuw.`
+    ? adjustment(we)?.dir === 'down' ? `${st.reps} van de ${target} reps. Te zwaar voor nu.`
+      : `Net niet ${target} reps. Hou dit gewicht en probeer het de volgende set opnieuw.`
     : `Sterk! ${esc(loadTxt(st))}.`;
   return `${head}${gain}${done ? ' Oefening klaar!' : ''}`;
 }
@@ -344,7 +370,7 @@ async function finishWorkout() {
   w.finishedAt = Date.now();
   delete w.rest;
   delete w.cur;
-  w.exercises = w.exercises.map(({ rec, ...e }) => ({
+  w.exercises = w.exercises.map(({ rec, adjusted, ...e }) => ({
     ...e,
     sets: e.sets
       .map((x) => (mode === 'complete' && !x.done && x.reps != null ? { ...x, done: true } : x))
@@ -355,7 +381,8 @@ async function finishWorkout() {
   cancelRestPush();
   update((s) => { s.workouts.push(w); s.active = null; });
 
-  const tpl = w.templateId && getState().templates.find((t) => t.id === w.templateId);
+  // A light week must not end up in the template: next week goes on with the normal weights and sets.
+  const tpl = !w.light && w.templateId && getState().templates.find((t) => t.id === w.templateId);
   if (tpl) {
     const v = await choose('Template bijwerken?', `"${tpl.name}" bijwerken met de oefeningen, sets en gewichten van vandaag? Je doel-reps blijven staan.`, [
       { label: 'Bijwerken', value: 'yes', style: 'btn-primary' },
@@ -563,6 +590,25 @@ on({
       const t = s.active.exercises[ex].sets[set];
       if (v == null) delete t.rir; else t.rir = v;
     });
+  },
+  'wo-adjust': (el) => {
+    const ex = Number(el.dataset.ex);
+    const adj = adjustment(getState().active.exercises[ex]);
+    if (!adj) return;
+    // The other open sets move by the same amount, so a pyramid keeps its shape. Targets stay: they judge the session.
+    const dKg = adj.kg != null && adj.next.kg != null ? adj.kg - adj.next.kg : 0;
+    pick = null; rirAsk = null;
+    update((s) => {
+      const we = s.active.exercises[ex];
+      we.adjusted = true;
+      we.sets.forEach((t, i) => {
+        if (i < adj.set || t.done || t.warmup) return;
+        if (dKg && t.kg) t.kg = Math.max(0, Math.round((t.kg + dKg) * 100) / 100);
+        if (!dKg) t.reps = adj.reps;
+      });
+    });
+    const rest = getState().active.rest;
+    if (rest) { const t = restPushText(getState().active, ex); scheduleRestPush(rest.endsAt, t.title, t.body); }
   },
   'wo-note': (el) => editNote(getState().active.exercises[Number(el.dataset.ex)].exerciseId),
   'wo-set-menu': async (el) => {
