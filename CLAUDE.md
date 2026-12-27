@@ -33,11 +33,8 @@ slim: de app doet gewichtsadvies per set voor de volgende sessie. Claude fungeer
   `supabase/functions/send-rest-push` versturen Web Push; `sw.js` toont hem. Setup: DATABASE_SETUP.md.
   Geheimen (`supabase/functions/.env`, `supabase/*.local.sql`) zijn gitignored.
 - **Hosting**: GitHub Pages via `.github/workflows/deploy.yml` → https://mouggaali.github.io/Trainer/
-- **iOS-strook onder de tabbalk**: in de beginscherm-app (status-bar-style `black-translucent`) is het webvenster op
-  iOS 26 1 statusbalk (59pt) korter dan het scherm (WebKit 301108), maar alleen zolang de pagina niet hoger is dan
-  dat venster. Fix (`css/styles.css`, standalone): `html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))) }`.
-  Werkt niet: body/tabbalk uitrekken (iOS tekent niet voorbij de korte rand → labels afgeknipt), `black` status bar.
-  Vangnet: `html.ios-short` zet `--safe-b` op 0 als het venster toch kort blijft. Schermmaten onderaan Instellingen.
+- **iOS-strook onder de tabbalk**: opgelost met een bewuste `min-height` op `html`. Lees [docs/IOS_LAYOUT.md](docs/IOS_LAYOUT.md)
+  voordat je iets aan paginahoogte, tabbalk of safe-area verandert.
 - **Layout**: de pagina scrolt zelf nooit; `#view` is de scroller en de werk-/rustbalk + tabbalk zijn flex-kinderen
   eronder (`position: fixed` balken driften op iOS los van de scrollende pagina). Nieuwe overlays mogen wel fixed.
 - **Geen CDN's**: supabase-js, de barcodescanner (+ `zxing_reader.wasm`) en de pixelfonts staan in `js/vendor/`, `fonts/`
@@ -54,7 +51,7 @@ slim: de app doet gewichtsadvies per set voor de volgende sessie. Claude fungeer
 ## Structuur
 ```
 index.html            app-shell (view, tabbar, rest-timer, sheet, toast)
-css/styles.css        alle styling (dark theme, mobile-first)
+css/styles.css        alle styling (FireRed/GBA-thema, mobile-first)
 js/app.js             router (hash), event-delegatie, ticker (rusttimer/klok), tabbar
 js/store.js           state, opslag, seed-data, queries (exerciseSessions, allExercises, ...)
 js/sync.js            Supabase login (e-mail + wachtwoord) + push/pull van de state
@@ -112,6 +109,8 @@ npm test                                           # alle tests (iPhone/WebKit +
 - Playwright-tests in `tests/` (`fixtures.js` = gedeelde setup): `js/config.js` wordt in tests vervangen (geen login-gate,
   geen echte Supabase), Open Food Facts gemockt met vaste producten, en elke test faalt bij console-fouten of
   CSP-overtredingen. Seed-data via `test.use({ seed: seedState({...}) })`.
+- Eén bestand testen: `npx playwright test workout.spec.js --project=desktop`. Draai de projecten `desktop` en `iphone` lokaal
+  **na elkaar**: tegelijk lopen pagina's vast bij het laden en mislukken tests zonder echte fout.
 - GitHub Actions draait de tests vóór elke deploy (`needs: test`); faalt er één, dan blijft de vorige versie live.
 - `tests/layout.spec.js` controleert dat niets buiten zijn vak steekt (320/375/393px, lange namen, grote getallen). Nieuw scherm of
   venster → daar toevoegen. Vermijd `white-space: nowrap` op tekst van wisselende lengte.
@@ -120,4 +119,7 @@ npm test                                           # alle tests (iPhone/WebKit +
 ## Belangrijk
 - Bestaande gebruikersdata nooit breken: bij schemawijzigingen `version` ophogen en een migratie in
   `store.js` → `migrate()` toevoegen.
+- **De repository is openbaar.** Geen persoonlijke gegevens in code, docs, tests of startdata: geen echte gewichten, trainingsdagen
+  of lichaamsmaten van de gebruiker. Die horen alleen in `docs/USER_PROFILE.md` (lokaal). Startschema's heten Training A, B en C.
+- Een push naar `main` zet de app live na de tests. Push alleen als de gebruiker erom vraagt.
 - Data staat lokaal (offline-first) én in Supabase. Export/import (Instellingen) is een extra back-up.
