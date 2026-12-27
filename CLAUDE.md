@@ -17,7 +17,7 @@ slim: de app doet gewichtsadvies per set voor de volgende sessie. Claude fungeer
 | [docs/TRAINING_PRINCIPLES.md](docs/TRAINING_PRINCIPLES.md) | Trainersfilosofie + exacte regels van het gewichtsadvies |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Vorm van alle opgeslagen data (localStorage-schema) |
 | [docs/DATABASE_SETUP.md](docs/DATABASE_SETUP.md) | Stappenplan voor cloud-database (Supabase) + hosting voor de telefoon |
-| [docs/USER_PROFILE.md](docs/USER_PROFILE.md) | Wat we weten over de gebruiker en zijn huidige schema |
+| `docs/USER_PROFILE.md` | Wat we weten over de gebruiker en het huidige schema. Persoonlijk: staat in `.gitignore`, alleen lokaal, nooit committen |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Volgende stappen en ideeën |
 | [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) | FireRed-stijl, monsters per spiergroep, XP-regels en levelcurve |
 

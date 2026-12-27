@@ -8,7 +8,7 @@ test('start: Vandaag-scherm met 4 tabs', async ({ page }) => {
   await expect(tabs).toHaveText(['Team', 'Train', 'Dagboek', 'Lichaam']);
   await expect(page.locator('#tabbar .tab.on')).toHaveText('Train');
   await expect(page.locator('#view h1')).toHaveText('Vandaag');
-  await expect(page.locator('.hero-card')).toContainText('Maandag');
+  await expect(page.locator('.hero-card')).toContainText('Training A');
 });
 
 test('alle tabs openen zonder fouten', async ({ page }) => {

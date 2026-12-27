@@ -12,3 +12,6 @@ supabase/*.local.sql
 supabase/.temp/
 test-results/
 playwright-report/
+
+# Persoonlijk profiel: alleen lokaal (repo is openbaar)
+docs/USER_PROFILE.md

@@ -1,10 +1,10 @@
 # Product — wat de gebruiker wil
 
 Bron: eerste briefing van de gebruiker (24 okt 2026) + 4 screenshots van zijn vorige trainingsapp
-(profiel/dashboard, templates, template-preview "Maandag", actieve training).
+(profiel/dashboard, templates, template-preview "Training A", actieve training).
 
 ## Kernwensen
-1. **Templates** voor de trainingen van de week (bv. Maandag / Woensdag / Vrijdag).
+1. **Templates** voor de trainingen van de week (bv. Training A / B / C).
 2. Per template **oefeningen**; per oefening: aantal **sets**, **kg per set**, **reps per set**, en
    zichtbaar **wat er de vorige sessie is gedaan**.
 3. **Training starten** vanuit een template; elke set afvinken met een **groen vinkje**.

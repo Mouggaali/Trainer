@@ -11,28 +11,28 @@ const clearHooks = new Set();
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 function seedTemplates() {
-  const S = (n, reps = 10, kgs = []) => Array.from({ length: n }, (_, i) => ({ kg: kgs[i] ?? null, reps }));
+  const S = (n, reps = 10) => Array.from({ length: n }, () => ({ kg: null, reps }));
   const t = (name, items) => ({
     id: uid(), name, updatedAt: Date.now(),
     exercises: items.map(([exerciseId, sets, restSec]) => ({ exerciseId, sets, restSec })),
   });
-  // Taken from the user's original workout templates (see docs/USER_PROFILE.md).
+  // Neutral starter templates for a new user; weights stay empty.
   return [
-    t('Maandag', [
-      ['squat-machine', S(4, 10, [20, 21.25, 21.25, 21.25]), 150],
-      ['bench-press-barbell', S(4, 10, [25, 27.5]), 135],
+    t('Training A', [
+      ['squat-machine', S(4), 150],
+      ['bench-press-barbell', S(4), 135],
       ['pendlay-row-barbell', S(4), 120],
       ['seated-overhead-press-dumbbell', S(3), 120],
       ['romanian-deadlift-barbell', S(3), 120],
       ['ab-wheel', S(3), 90],
     ]),
-    t('Woensdag', [
+    t('Training B', [
       ['deadlift-barbell', S(3), 180],
       ['incline-bench-press-dumbbell', S(3), 120],
       ['pull-up', S(3), 120],
       ['leg-press', S(3), 120],
     ]),
-    t('Vrijdag', [
+    t('Training C', [
       ['hack-squat', S(3), 150],
       ['pec-deck-machine', S(3), 90],
       ['seated-row-cable', S(3), 120],

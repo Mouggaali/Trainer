@@ -17,7 +17,7 @@ test.describe('bench press gaat achteruit', () => {
     await expect(alert).toContainText('Achteruit');
     await expect(alert).toContainText('Bench Press (Barbell): je beste set ging van 60 kg × 8 naar 55 kg × 8');
     await expect(alert).not.toContainText('e1RM');
-    await page.goto('/#/workout'); // Maandag (next training) contains bench press
+    await page.goto('/#/workout'); // Training A (next training) contains bench press
     await expect(page.locator('.alert-card')).toContainText('Let op vandaag');
   });
 

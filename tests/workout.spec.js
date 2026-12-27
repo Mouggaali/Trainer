@@ -1,15 +1,15 @@
 // The core loop: start a template, check a set (rest timer), finish, see it in the Dagboek.
 import { test, expect, seedState, chooseInSheet } from './fixtures.js';
 
-async function startMaandag(page) {
+async function startTrainingA(page) {
   await page.goto('/#/workout');
-  await page.locator('[data-action="tpl-preview"]', { hasText: 'Maandag' }).click();
+  await page.locator('[data-action="tpl-preview"]', { hasText: 'Training A' }).click();
   await page.getByRole('button', { name: 'Start training' }).click();
-  await expect(page.locator('.title-input')).toHaveValue('Maandag');
+  await expect(page.locator('.title-input')).toHaveValue('Training A');
 }
 
 test('training starten, set afvinken, afronden en terugzien', async ({ page }) => {
-  await startMaandag(page);
+  await startTrainingA(page);
   await expect(page.locator('.ex-nav-mid')).toContainText('Oefening 1/6');
   await expect(page.locator('.battle')).toBeVisible(); // monster of this muscle group
 
@@ -36,12 +36,12 @@ test('training starten, set afvinken, afronden en terugzien', async ({ page }) =
   expect(saved[0]).not.toHaveProperty('cur');
 
   await page.goto('/#/history');
-  await expect(page.locator('.dag-entry')).toContainText('Maandag');
+  await expect(page.locator('.dag-entry')).toContainText('Training A');
   await expect(page.locator('button.cal-day.sel')).toHaveCount(1);
 });
 
 test('door oefeningen bladeren en gewicht met + en − aanpassen', async ({ page }) => {
-  await startMaandag(page);
+  await startTrainingA(page);
   const kg = page.locator('.step-input[data-field="kg"]');
   await kg.fill('20');
   await page.getByRole('button', { name: 'Meer kg' }).click();
@@ -67,7 +67,7 @@ test('door oefeningen bladeren en gewicht met + en − aanpassen', async ({ page
 
 test('training annuleren slaat niets op', async ({ page }) => {
   await page.goto('/#/workout');
-  await page.locator('[data-action="tpl-preview"]', { hasText: 'Woensdag' }).click();
+  await page.locator('[data-action="tpl-preview"]', { hasText: 'Training B' }).click();
   await page.getByRole('button', { name: 'Start training' }).click();
   await page.locator('[data-action="wo-cancel"]').first().click();
   await chooseInSheet(page, 'Ja, annuleren');
